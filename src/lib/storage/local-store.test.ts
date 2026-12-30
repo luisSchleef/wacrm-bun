@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import {
   createSignedMediaUrl,
   deleteStoredObjects,
+  getStorageRoot,
   readStoredObject,
   verifySignedMediaParams,
   writeStoredObject,
@@ -26,6 +27,14 @@ afterEach(() => {
 });
 
 describe('local private storage', () => {
+  it('resolves absolute, relative and default storage roots at runtime', () => {
+    expect(getStorageRoot()).toBe(tempRoot);
+    process.env.STORAGE_DIR = ' uploads ';
+    expect(getStorageRoot()).toBe(join(process.cwd(), 'uploads'));
+    delete process.env.STORAGE_DIR;
+    expect(getStorageRoot()).toBe(join(process.cwd(), 'data', 'storage'));
+  });
+
   it('writes, reads, and deletes account-scoped objects', async () => {
     const path = `account-${ACCOUNT}/1700000000000-photo.png`;
     const payload = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);

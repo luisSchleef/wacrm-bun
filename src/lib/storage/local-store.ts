@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { mkdir, rename, rm } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { isMediaBucket, parseMediaObject, type MediaBucket } from './media-ref';
 
 export const DEFAULT_MAX_FILE_BYTES = 16 * 1024 * 1024;
@@ -32,7 +32,8 @@ const MIME_BY_EXT: Record<string, string> = {
 
 export function getStorageRoot(): string {
   const configured = process.env.STORAGE_DIR?.trim();
-  return resolve(configured || join(process.cwd(), 'data', 'storage'));
+  // Uploaded media lives on a runtime volume, outside the deployment bundle.
+  return resolve(/* turbopackIgnore: true */ configured || 'data/storage');
 }
 
 function resolveObjectPath(bucket: string, objectPath: string): string {
