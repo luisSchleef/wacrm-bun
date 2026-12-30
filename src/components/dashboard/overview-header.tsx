@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/router';
 import {
   Briefcase,
   ChevronDown,
@@ -9,7 +9,7 @@ import {
   UserPlus,
   Zap,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 import { buttonVariants } from '@/components/ui/button';
 import {

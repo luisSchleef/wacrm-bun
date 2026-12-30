@@ -24,7 +24,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import type { Tag } from '@/types';
 
 const PRESET_COLORS = [

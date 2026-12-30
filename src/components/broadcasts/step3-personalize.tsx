@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ArrowLeft, ArrowRight, Eye, ImageIcon, Loader2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import { extractTemplateVariables } from '@/lib/whatsapp/template-validators';
 import {
   CONTACT_VARIABLE_FIELDS,

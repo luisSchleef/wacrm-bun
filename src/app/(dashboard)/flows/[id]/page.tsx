@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter } from '@/lib/router';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 import { FlowEditorShell } from '@/components/flows/flow-editor-shell';
 import type { FlowRow, FlowNodeRow } from '@/lib/flows/types';

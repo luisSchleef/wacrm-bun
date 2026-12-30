@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/router';
 import { createClient } from '@/lib/db/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
@@ -13,7 +13,7 @@ import { Step4ScheduleSend } from '@/components/broadcasts/step4-schedule-send';
 import { useBroadcastSending } from '@/hooks/use-broadcast-sending';
 import type { AudienceConfig } from '@/lib/broadcast-audience';
 import { Check } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 const steps = [
   { label: 'template', key: 'template' },

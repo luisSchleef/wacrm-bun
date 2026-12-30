@@ -26,7 +26,7 @@ import {
   X,
   Globe,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 interface Step2Props {
   audience: AudienceConfig;

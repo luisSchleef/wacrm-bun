@@ -23,10 +23,10 @@
 // ============================================================
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import Link from '@/lib/router';
+import { useParams, useRouter } from '@/lib/router';
 import { toast } from 'sonner';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import {
   AlertTriangle,
   CheckCircle,

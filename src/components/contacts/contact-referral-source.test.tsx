@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NextIntlClientProvider } from 'next-intl';
+import { IntlProvider } from 'use-intl';
 import messages from '@app-messages';
 
 import { ContactReferralSourceLine } from './contact-referral-source';
@@ -10,12 +10,12 @@ function render(
   receivedAt: string | null = '2026-11-01T10:00:00.000Z'
 ) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+    <IntlProvider locale="en" messages={messages} timeZone="UTC">
       <ContactReferralSourceLine
         referralSource={referralSource}
         receivedAt={receivedAt}
       />
-    </NextIntlClientProvider>
+    </IntlProvider>
   );
 }
 

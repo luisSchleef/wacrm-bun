@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import Image from 'next/image';
 import { createClient } from '@/lib/db/client';
 import {
   CONVERSATION_SELECT,
@@ -13,7 +12,7 @@ import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, Tag } from '@/types';
 import { Search, ChevronDown, X, SquarePen } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import { getDateLocale } from '@/i18n/date-locale';
 import { Input } from '@/components/ui/input';
 import {
@@ -501,12 +500,11 @@ function ConversationItem({
       {/* Avatar */}
       <div className="bg-muted text-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium">
         {contact?.avatar_url ? (
-          <Image
+          <img
             src={contact.avatar_url}
             alt={displayName}
             width={40}
             height={40}
-            unoptimized
             className="h-10 w-10 rounded-full object-cover"
           />
         ) : (

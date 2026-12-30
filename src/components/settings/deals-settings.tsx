@@ -16,7 +16,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import { SettingsPanelHead } from './settings-panel-head';
 
 /**

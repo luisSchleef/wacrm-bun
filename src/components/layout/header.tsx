@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from '@/lib/router';
+import { usePathname } from '@/lib/router';
 import { useAuth } from '@/hooks/use-auth';
 import { LogOut, Menu, Settings as SettingsIcon, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -39,7 +39,7 @@ interface HeaderProps {
   onOpenSidebar?: () => void;
 }
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations('Header');

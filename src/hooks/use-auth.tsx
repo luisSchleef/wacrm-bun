@@ -10,7 +10,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/router';
 import { createClient } from '@/lib/db/client';
 import type { User } from '@/lib/db/types';
 import { DEFAULT_CURRENCY } from '@/lib/currency';

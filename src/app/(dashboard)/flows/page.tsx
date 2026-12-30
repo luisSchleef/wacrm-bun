@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/router';
 import { toast } from 'sonner';
 import {
   Workflow,
@@ -18,7 +18,7 @@ import {
   FileText,
 } from 'lucide-react';
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import { useCan } from '@/hooks/use-can';
 import { Button } from '@/components/ui/button';
 import { GatedButton } from '@/components/ui/gated-button';

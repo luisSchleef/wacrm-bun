@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from '@/lib/router';
+import { usePathname } from '@/lib/router';
 import { useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
@@ -103,7 +103,7 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations('Sidebar');

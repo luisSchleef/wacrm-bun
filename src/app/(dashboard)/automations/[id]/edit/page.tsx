@@ -1,9 +1,9 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from '@/lib/router';
 import { Loader2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 import {
   AutomationBuilder,
@@ -13,12 +13,8 @@ import {
 } from '@/components/automations/automation-builder';
 import type { AutomationTriggerType } from '@/types';
 
-export default function EditAutomationPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+export default function EditAutomationPage() {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const t = useTranslations('Automations.edit');
   const [initial, setInitial] = useState<BuilderInitial | null>(null);

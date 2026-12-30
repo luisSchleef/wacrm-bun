@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter } from '@/lib/router';
 import {
   ArrowLeft,
   Loader2,
@@ -18,7 +18,7 @@ import {
 import { toast } from 'sonner';
 import { format, formatDistance } from 'date-fns';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import { getDateLocale } from '@/i18n/date-locale';
 
 import { Badge } from '@/components/ui/badge';

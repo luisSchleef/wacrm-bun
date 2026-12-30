@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useRouter } from '@/lib/router';
+import { useTranslations } from 'use-intl';
 import { createClient } from '@/lib/db/client';
 import type { Message } from '@/types';
 import {

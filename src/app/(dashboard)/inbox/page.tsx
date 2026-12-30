@@ -8,8 +8,8 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useRouter, useSearchParams } from '@/lib/router';
+import { useTranslations } from 'use-intl';
 import { createClient } from '@/lib/db/client';
 import {
   CONVERSATION_SELECT,

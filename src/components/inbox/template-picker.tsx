@@ -20,7 +20,7 @@ import {
   extractTemplateVariables,
   extractVariableIndices,
 } from '@/lib/whatsapp/template-validators';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 export interface TemplateSendValues {
   body: string[];

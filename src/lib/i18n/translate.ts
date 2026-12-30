@@ -1,29 +1,20 @@
-import { createTranslator } from 'next-intl';
-import activeMessages from '@app-messages';
+import { createTranslator } from 'use-intl';
+import {
+  getActiveLocale,
+  getMessagesForLocale,
+  type AppLocale,
+} from '@/i18n/catalogues';
 
 /**
  * Translator for code that runs outside React — API route handlers,
  * validators shared by client and server, starter templates, and so on.
- * Components should keep using `useTranslations` / `getTranslations`.
- *
- * The locale is fixed at build time (NEXT_PUBLIC_APP_LOCALE, see
- * src/i18n/request.ts), so this resolves one catalogue per process.
- * Unknown or unset locales fall back to English, which is also what the
- * test suite sees.
+ * Components should use `useTranslations` from `use-intl`.
  */
-
-type Catalogue = Record<string, unknown>;
-
-function loadCatalogue(): { locale: string; messages: Catalogue } {
-  const env = process.env.NEXT_PUBLIC_APP_LOCALE ?? '';
-  const locale = ['en', 'pt', 'es', 'ko'].includes(env) ? env : 'en';
-  return { locale, messages: activeMessages as Catalogue };
-}
-
-let cached: { locale: string; messages: Catalogue } | null = null;
 
 export type TranslateValues = Record<string, string | number | Date>;
 export type Translate = (key: string, values?: TranslateValues) => string;
+
+const translatorCache = new Map<string, Translate>();
 
 /**
  * Returns a `t(key, values)` bound to `namespace` (e.g. `'Api'`,
@@ -31,11 +22,19 @@ export type Translate = (key: string, values?: TranslateValues) => string;
  * catalogue; literal WhatsApp `{{1}}` must be passed in as a value.
  */
 export function getT(namespace: string): Translate {
-  cached ??= loadCatalogue();
-  const t = createTranslator({
-    locale: cached.locale,
-    messages: cached.messages,
-    namespace: namespace as never,
-  }) as unknown as (key: string, values?: TranslateValues) => string;
-  return (key, values) => t(key, values);
+  return (key, values) => {
+    const locale: AppLocale = getActiveLocale();
+    const cacheKey = `${locale}:${namespace}`;
+    let t = translatorCache.get(cacheKey);
+    if (!t) {
+      const raw = createTranslator({
+        locale,
+        messages: getMessagesForLocale(locale),
+        namespace: namespace as never,
+      }) as unknown as (k: string, v?: TranslateValues) => string;
+      t = (k, v) => raw(k, v);
+      translatorCache.set(cacheKey, t);
+    }
+    return t(key, values);
+  };
 }

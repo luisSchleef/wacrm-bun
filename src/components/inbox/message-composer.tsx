@@ -41,7 +41,7 @@ import {
   MEDIA_MAX_BYTES_BY_KIND,
 } from '@/lib/storage/upload-media';
 import { ReplyQuote } from './reply-quote';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import {
   InteractiveBuilder,
   blankButtonsPayload,

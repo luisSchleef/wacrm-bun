@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import Link from '@/lib/router';
+import { useFormatter, useTranslations } from 'use-intl';
 
 import {
   Dialog,

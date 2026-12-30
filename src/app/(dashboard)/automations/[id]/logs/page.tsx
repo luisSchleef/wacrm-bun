@@ -1,7 +1,7 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from '@/lib/router';
 import {
   ArrowLeft,
   Check,
@@ -10,7 +10,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 import { createClient } from '@/lib/db/client';
 import type {
@@ -22,12 +22,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatRelative } from '@/lib/automations/trigger-meta';
 
-export default function AutomationLogsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+export default function AutomationLogsPage() {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const t = useTranslations('Automations.logs');
   const tRelative = useTranslations('Automations.relative');

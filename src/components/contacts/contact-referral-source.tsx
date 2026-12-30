@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'use-intl';
 import { ExternalLink, Megaphone } from 'lucide-react';
 import { parseReferral, safeReferralUrl } from '@/lib/contacts/referral-source';
 

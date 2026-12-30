@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import Image from 'next/image';
 import { createClient } from '@/lib/db/client';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
@@ -30,7 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import { getDateLocale } from '@/i18n/date-locale';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
@@ -186,12 +185,11 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           <div className="flex flex-col items-center text-center">
             <div className="bg-muted text-foreground flex h-16 w-16 items-center justify-center rounded-full text-lg font-semibold">
               {contact.avatar_url ? (
-                <Image
+                <img
                   src={contact.avatar_url}
                   alt={displayName}
                   width={64}
                   height={64}
-                  unoptimized
                   className="h-16 w-16 rounded-full object-cover"
                 />
               ) : (

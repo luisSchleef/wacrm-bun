@@ -1,9 +1,9 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import Link from '@/lib/router';
+import { useSearchParams } from '@/lib/router';
+import { useTranslations } from 'use-intl';
 import { createClient } from '@/lib/db/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

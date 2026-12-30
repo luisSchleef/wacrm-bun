@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter } from '@/lib/router';
 import { createClient } from '@/lib/db/client';
 import { fetchAllPages } from '@/lib/db/paged-query';
 import { Broadcast, BroadcastRecipient, RecipientStatus } from '@/types';
@@ -39,7 +39,7 @@ import {
 import { toast } from 'sonner';
 import { getBroadcastStatus, getRecipientStatus } from '@/lib/broadcast-status';
 import { isBroadcastDeliveryInFlight } from '@/lib/whatsapp/broadcast-delivery-lease';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 interface StatCardProps {
   label: string;

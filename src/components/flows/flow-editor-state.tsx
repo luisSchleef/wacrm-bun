@@ -42,14 +42,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/router';
 import { toast } from 'sonner';
 
 import {
   validateFlowForActivation,
   type ValidationIssue,
 } from '@/lib/flows/validate';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import { getT } from '@/lib/i18n/translate';
 import { unlinkNodeReferences } from '@/lib/flows/edges';
 import type { FlowNodeRow, FlowRow } from '@/lib/flows/types';

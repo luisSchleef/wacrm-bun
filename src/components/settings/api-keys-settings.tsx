@@ -40,7 +40,7 @@ import {
   SCOPE_DESCRIPTIONS,
   type ApiScope,
 } from '@/lib/api-keys/scopes';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import { SettingsPanelHead } from './settings-panel-head';
 
 interface ApiKey {

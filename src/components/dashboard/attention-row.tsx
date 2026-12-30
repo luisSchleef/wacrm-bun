@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/router';
 import { useState, type ComponentType, type ReactNode } from 'react';
 import {
   AlertTriangle,
@@ -9,7 +9,7 @@ import {
   MessageSquare,
   UserPlus,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 import type { DashboardOverview } from '@/lib/dashboard/overview';
 import { minutesBetween } from '@/lib/dashboard/overview';

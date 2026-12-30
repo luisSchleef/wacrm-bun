@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/router';
 import { useState } from 'react';
 import {
   MessageSquare,
@@ -32,7 +32,7 @@ const KIND_ICON: Record<ActivityKind, ComponentType<{ className?: string }>> = {
   automation: Zap,
 };
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 export function ActivityFeed({ items, loading }: ActivityFeedProps) {
   const t = useTranslations('Dashboard.activityFeed');

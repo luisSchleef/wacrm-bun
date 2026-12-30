@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/router';
 import { toast } from 'sonner';
 import {
   Zap,
@@ -20,7 +20,7 @@ import {
 
 import { createClient } from '@/lib/db/client';
 import { useCan } from '@/hooks/use-can';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 import type { Automation } from '@/types';
 import { Button } from '@/components/ui/button';
 import { GatedButton } from '@/components/ui/gated-button';

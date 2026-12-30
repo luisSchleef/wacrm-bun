@@ -21,7 +21,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'use-intl';
 
 interface DocSummary {
   id: string;

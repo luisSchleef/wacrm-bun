@@ -15,6 +15,7 @@ ignorePatterns = [
   ".next",
   ".next-*",
   "out",
+  "dist",
   "build",
   "coverage",
   "playwright-report",
