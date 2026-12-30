@@ -118,8 +118,8 @@ in your fork:
 | `bun run db:migrate` | Apply SQL migrations in `db/migrations/` via `Bun.SQL`. |
 | `bun run db:import-supabase` | Import users, data, and media from an existing Supabase instance. |
 | `bun run test` | Vitest suite on Bun runtime. |
-| `bun run format` | Prettier write. |
-| `bun run format:check` | Prettier in check-only mode. Useful in CI. |
+| `bun run format` | Format files natively with `bun fmt`. |
+| `bun run format:check` | Check formatting natively with `bun fmt --check`. Useful in CI. |
 
 ## Licensing
 

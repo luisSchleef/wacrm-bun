@@ -1,2 +1,27 @@
 [run]
 bun = true
+
+[fmt]
+semi = true
+singleQuote = true
+trailingComma = "es5"
+printWidth = 80
+tabWidth = 2
+arrowParens = "always"
+endOfLine = "lf"
+sortTailwindcss = true
+ignorePatterns = [
+  "node_modules",
+  ".next",
+  ".next-*",
+  "out",
+  "build",
+  "coverage",
+  "next-env.d.ts",
+  "bun.lock",
+  "package-lock.json",
+  "db/migrations",
+  "public/opus",
+  ".atl",
+]
+
