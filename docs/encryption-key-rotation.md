@@ -45,8 +45,8 @@ bun -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 2. **Re-encrypt what is already stored.** The script needs Bun 1.5 or
    newer (it runs TypeScript natively and loads `.env.local`
    automatically) and stops with a message on older versions. From a
-   checkout of the same version, with `NEXT_PUBLIC_SUPABASE_URL`,
-   `SUPABASE_SERVICE_ROLE_KEY` and both key variables available:
+   checkout of the same version, with `DATABASE_URL` and both key
+   variables available:
 
    ```bash
    bun run secrets:reencrypt -- --dry-run

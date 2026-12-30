@@ -2,9 +2,11 @@
 
 The repo ships a multi-stage `Dockerfile` based on `oven/bun:1.5.0-alpine`
 (Next.js standalone output served directly by Bun as a non-root user) and
-a `docker-compose.yml` with a single `app` service. Supabase is external —
-point the app at your hosted (or self-hosted) Supabase project via env
-vars; no database container is included.
+a self-contained `docker-compose.yml` with two services: `postgres`
+(`pgvector/pgvector:pg17` with persistent `pgdata` volume) and `app`
+(with persistent `storage` volume mounted at `/app/data/storage`). No
+Supabase services or keys are required. On container start, `app`
+automatically runs `bun scripts/db-migrate.mts` before starting `server.js`.
 
 ## Quick start
 
@@ -54,26 +56,26 @@ vars; no database container is included.
 
 ## Build-time vs runtime variables
 
-- `NEXT_PUBLIC_*` variables are **inlined into the client bundle at
-  build time**. They are passed as Docker build args by
-  `docker-compose.yml`. If you change any of them, rebuild:
-  `docker compose --env-file .env.local up --build -d`. This includes
-  `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`), so the UI language is
-  fixed per image.
-- Everything else (`SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`,
-  `META_APP_SECRET`, …) is read at **runtime** from `.env.local` via
-  `env_file` and is never baked into the image — safe to change with
-  just a container restart.
+- `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`)
+  are **inlined into the client bundle at build time** and passed as Docker
+  build args by `docker-compose.yml`. Rebuild after changing them.
+- Everything else (`DATABASE_URL`, `AUTH_SECRET`, `STORAGE_DIR`,
+  `ENCRYPTION_KEY`, `META_APP_SECRET`, …) is read at **runtime** from
+  `.env.local` / environment and is never baked into the image.
 
 ## Plain Docker (no Compose)
 
 ```bash
 docker build \
-  --build-arg NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co \
-  --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key \
+  --build-arg NEXT_PUBLIC_SITE_URL=https://crm.example.com \
   -t wacrm .
 
-docker run -d --env-file .env.local -e PORT=3000 -p 3000:3000 wacrm
+docker run -d \
+  --env-file .env.local \
+  -e PORT=3000 \
+  -e STORAGE_DIR=/app/data/storage \
+  -v wacrm_storage:/app/data/storage \
+  -p 3000:3000 wacrm
 ```
 
 ## Client IP behind a reverse proxy

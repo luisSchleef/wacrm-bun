@@ -111,14 +111,14 @@ in an afternoon and make yours.
 
 ## Quick start
 
-Requires [Bun](https://bun.sh) 1.5 or newer.
+Requires [Bun](https://bun.sh) 1.5+ and PostgreSQL 17 with `pgvector` (or Docker Compose).
 
 ```bash
-# Fork on GitHub first: https://github.com/ArnasDon/wacrm → Fork
 git clone https://github.com/<your-username>/wacrm.git
 cd wacrm
 bun install
-cp .env.example .env.local   # fill in Supabase + Meta creds
+cp .env.example .env.local   # fill in DATABASE_URL, AUTH_SECRET, ENCRYPTION_KEY, META_APP_SECRET
+bun run db:migrate
 bun run dev
 ```
 
@@ -202,15 +202,18 @@ Key pages:
 - [Rotating the encryption key](./docs/encryption-key-rotation.md) —
   add a newer key with `ENCRYPTION_KEYS`, re-encrypt stored secrets
   with `bun run secrets:reencrypt`, then retire the old key
-- [Auth emails](./docs/auth-emails.md) — what Supabase must allow so
-  confirmation and password-reset links come back to *your* domain
-  instead of `localhost:3000`, and how `/auth/callback` handles them
+- [Migrating from Supabase](./docs/migration-from-supabase.md) —
+  import existing users, domain tables, and private Storage files into
+  standalone PostgreSQL 17 with verification and rollback steps
+- [Auth emails](./docs/auth-emails.md) — how `/auth/callback`,
+  `AUTH_REQUIRE_EMAIL_CONFIRMATION`, and `AUTH_EMAIL_WEBHOOK_URL` handle
+  confirmation and password-reset links
 
 ## Stack
 
-- **Runtime** — Bun 1.5 (`bun.lock`, `bun --bun` scripts, standalone Bun server).
+- **Runtime** — Bun 1.5 (`Bun.SQL`, `bun.lock`, `bun --bun` scripts, standalone Bun server).
 - **App** — Next.js 16 (App Router), React 19, TypeScript, Tailwind v4.
-- **Data** — Supabase (Postgres + Auth + Storage + RLS).
+- **Data** — PostgreSQL 17 + `pgvector` (RLS, SQL RPCs, `LISTEN/NOTIFY` SSE realtime, native sessions, private disk storage).
 - **WhatsApp** — Meta Cloud API (official WhatsApp Business API).
 
 ## Contributing

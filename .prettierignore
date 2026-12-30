@@ -7,5 +7,5 @@ next-env.d.ts
 bun.lock
 package-lock.json
 # Generated / vendored
-supabase/migrations
+db/migrations
 public/opus

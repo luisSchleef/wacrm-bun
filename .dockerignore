@@ -1,10 +1,12 @@
 .git
 .github
 .next
+.next-*
 node_modules
 docs
 mcp-server
-supabase
+data
+.data-*
 *.md
 !README.md
 .env*
