@@ -187,11 +187,19 @@ if (cmd === 'migrate') {
 }
 
 if (cmd === 'serve') {
-  const embeddedAssets = await loadEmbeddedAssets();
-  startServer({
-    manifest: MANIFEST,
-    embeddedAssets,
-  });
+  if (!process.env.NODE_ENV) {
+    Object.assign(process.env, { NODE_ENV: 'production' });
+  }
+  try {
+    const embeddedAssets = await loadEmbeddedAssets();
+    startServer({
+      manifest: MANIFEST,
+      embeddedAssets,
+    });
+  } catch (err) {
+    console.error('[wacrm] startup failed:', err instanceof Error ? err.message : err);
+    process.exit(1);
+  }
 } else {
   console.error(\`Unknown command: \${cmd}. Use "serve" or "migrate".\`);
   process.exit(1);

@@ -4,13 +4,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   SESSION_COOKIE_NAME,
+  sessionCookieOptions,
   signSessionCookie,
 } from '@/lib/auth/cookie-token';
 import {
   createSignedMediaUrl,
   writeStoredObject,
 } from '@/lib/storage/local-store';
-import { startServer, type EmbeddedAsset } from './index';
+import {
+  startServer,
+  validateRuntimeConfig,
+  type EmbeddedAsset,
+} from './index';
 
 describe('server/index — native HTTP integration regressions', () => {
   const workDir = join(tmpdir(), `wacrm-int-${Date.now()}`);
@@ -58,6 +63,7 @@ describe('server/index — native HTTP integration regressions', () => {
         css: '/assets/app-test.css',
       },
       embeddedAssets: assets,
+      validateEnv: false,
     });
     baseUrl = `http://127.0.0.1:${server.port}`;
   });
@@ -200,6 +206,56 @@ describe('server/index — native HTTP integration regressions', () => {
 
     const unknownPage = await fetch(`${baseUrl}/nonexistent-spa-page`);
     expect(unknownPage.status).toBe(404);
+  });
+
+  it('fails fast before listening when required runtime secrets are missing or invalid', () => {
+    expect(() => validateRuntimeConfig({})).toThrow(
+      /Missing required environment variable\(s\): DATABASE_URL, AUTH_SECRET, ENCRYPTION_KEY/
+    );
+    expect(() =>
+      validateRuntimeConfig({
+        DATABASE_URL: 'http://not-postgres',
+        AUTH_SECRET: 'secret',
+        ENCRYPTION_KEY: 'a'.repeat(64),
+      })
+    ).toThrow(/Invalid DATABASE_URL/);
+    expect(() =>
+      validateRuntimeConfig({
+        DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/db',
+        AUTH_SECRET: 'secret',
+        ENCRYPTION_KEY: 'too-short',
+      })
+    ).toThrow(/Invalid ENCRYPTION_KEY/);
+    expect(() =>
+      validateRuntimeConfig({
+        DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/db',
+        AUTH_SECRET: 'secret',
+        ENCRYPTION_KEY: 'a'.repeat(64),
+      })
+    ).not.toThrow();
+  });
+
+  it('marks session cookies Secure for https NEXT_PUBLIC_SITE_URL even when NODE_ENV is unset', () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    try {
+      delete process.env.NODE_ENV;
+      process.env.NEXT_PUBLIC_SITE_URL = 'https://crm.example.test';
+      const opts = sessionCookieOptions(new Date(Date.now() + 3600_000));
+      expect(opts.secure).toBe(true);
+      expect(opts.httpOnly).toBe(true);
+      expect(opts.sameSite).toBe('lax');
+
+      process.env.NEXT_PUBLIC_SITE_URL = 'http://127.0.0.1:3000';
+      expect(sessionCookieOptions(new Date(Date.now() + 3600_000)).secure).toBe(
+        false
+      );
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else Object.assign(process.env, { NODE_ENV: prevNodeEnv });
+      if (prevSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+      else process.env.NEXT_PUBLIC_SITE_URL = prevSiteUrl;
+    }
   });
 });
 

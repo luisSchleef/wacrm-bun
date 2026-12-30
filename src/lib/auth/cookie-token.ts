@@ -93,7 +93,8 @@ export async function verifySessionCookieSignature(
 export function sessionCookieOptions(expiresAt: Date, isSecure?: boolean) {
   const secure =
     isSecure ??
-    (process.env.NODE_ENV === 'production' &&
+    (process.env.NODE_ENV !== 'development' &&
+      process.env.NODE_ENV !== 'test' &&
       (process.env.NEXT_PUBLIC_SITE_URL?.startsWith('https://') ?? false));
   return {
     httpOnly: true,

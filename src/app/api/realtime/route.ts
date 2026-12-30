@@ -4,24 +4,54 @@ import { verifySession } from '@/lib/auth/session-store';
 import { getRealtimeHub } from '@/lib/realtime/hub';
 import { getRequestCookie } from '@/server/context';
 
-export async function GET(request: Request) {
+async function authenticateRealtime(request: Request) {
   const session = await verifySession(
     getRequestCookie(SESSION_COOKIE_NAME, request)
   );
   if (!session) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    return {
+      ok: false as const,
+      response: Response.json({ error: 'Unauthorized' }, { status: 401 }),
+    };
   }
 
   let ctx;
   try {
     ctx = await getCurrentAccount();
   } catch (err) {
-    return toErrorResponse(err);
+    return { ok: false as const, response: toErrorResponse(err) };
   }
 
   if (ctx.userId !== session.user.id) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    return {
+      ok: false as const,
+      response: Response.json({ error: 'Unauthorized' }, { status: 401 }),
+    };
   }
+
+  return { ok: true as const, session, ctx };
+}
+
+export async function HEAD(request: Request) {
+  const auth = await authenticateRealtime(request);
+  if (!auth.ok) return auth.response;
+
+  return new Response(null, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+}
+
+export async function GET(request: Request) {
+  const auth = await authenticateRealtime(request);
+  if (!auth.ok) return auth.response;
+
+  const { session, ctx } = auth;
 
   const encoder = new TextEncoder();
   const subId = crypto.randomUUID();

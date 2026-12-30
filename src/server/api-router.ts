@@ -338,6 +338,11 @@ export async function dispatchApiRequest(
 
   let response = withSetCookies(result, setCookies);
   if (isHeadFallback) {
+    // Cancel any readable stream body (e.g. SSE or file stream) so HEAD
+    // fallback never leaks live subscriptions, timers, or file handles.
+    if (response.body) {
+      await response.body.cancel().catch(() => {});
+    }
     response = new Response(null, {
       status: response.status,
       statusText: response.statusText,

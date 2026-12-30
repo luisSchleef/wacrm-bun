@@ -37,7 +37,7 @@ FROM oven/bun:1.5.0-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
-    HOSTNAME=0.0.0.0 \
+    WACRM_HOST=0.0.0.0 \
     STORAGE_DIR=/app/data/storage
 
 RUN addgroup -S wacrm && adduser -S wacrm -G wacrm \

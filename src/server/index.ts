@@ -2,6 +2,7 @@ import { gzipSync, serve } from 'bun';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { getActiveLocale } from '@/i18n/catalogues';
+import { SESSION_COOKIE_NAME } from '@/lib/auth/cookie-token';
 import { matchAppRoute } from '@/lib/router';
 import { dispatchApiRequest } from './api-router';
 import { withSetCookies } from './context';
@@ -21,6 +22,11 @@ export interface ServerOptions {
   rootDir?: string;
   manifest?: ClientManifest;
   embeddedAssets?: ReadonlyMap<string, EmbeddedAsset>;
+  /**
+   * Validate required production environment variables (DATABASE_URL,
+   * AUTH_SECRET, ENCRYPTION_KEY) before binding the socket. Defaults to true.
+   */
+  validateEnv?: boolean;
 }
 
 const MIME_TYPES: Record<string, string> = {
@@ -44,6 +50,67 @@ const MIME_TYPES: Record<string, string> = {
 
 const COMPRESSIBLE_RE =
   /^(application\/javascript|text\/css|image\/svg\+xml|application\/json|text\/plain)/;
+
+const HEX_64_RE = /^[0-9a-fA-F]{64}$/;
+
+/**
+ * Validate required runtime secrets before binding a listening socket so
+ * misconfigured deployments fail immediately with an actionable message.
+ */
+export function validateRuntimeConfig(
+  env: Record<string, string | undefined> = process.env
+): void {
+  const missing: string[] = [];
+
+  const dbUrl = env.DATABASE_URL?.trim();
+  if (!dbUrl) {
+    missing.push('DATABASE_URL');
+  } else {
+    try {
+      const parsed = new URL(dbUrl);
+      if (
+        parsed.protocol !== 'postgres:' &&
+        parsed.protocol !== 'postgresql:'
+      ) {
+        throw new Error('DATABASE_URL must use postgres:// or postgresql://');
+      }
+    } catch (err) {
+      throw new Error(
+        `Invalid DATABASE_URL: ${err instanceof Error ? err.message : String(err)}`,
+        { cause: err }
+      );
+    }
+  }
+
+  const authSecret = env.AUTH_SECRET?.trim();
+  if (!authSecret) {
+    missing.push('AUTH_SECRET');
+  }
+
+  const encKey = env.ENCRYPTION_KEY?.trim();
+  if (!encKey) {
+    missing.push('ENCRYPTION_KEY');
+  } else if (!HEX_64_RE.test(encKey)) {
+    throw new Error(
+      'Invalid ENCRYPTION_KEY: must be 64 hexadecimal characters (32 bytes)'
+    );
+  }
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required environment variable(s): ${missing.join(', ')}. Configure them before starting wacrm.`
+    );
+  }
+}
+
+function responseSetsSessionCookie(response: Response): boolean {
+  const prefix = `${SESSION_COOKIE_NAME}=`;
+  const list =
+    typeof response.headers.getSetCookie === 'function'
+      ? response.headers.getSetCookie()
+      : [response.headers.get('set-cookie') ?? ''];
+  return list.some((header) => header.trimStart().startsWith(prefix));
+}
 
 function mimeForPath(filePath: string): string {
   return (
@@ -145,8 +212,31 @@ export function createAssetResolver(options: {
 }
 
 export function startServer(options: ServerOptions = {}) {
+  if (!process.env.NODE_ENV) {
+    Object.assign(process.env, { NODE_ENV: 'production' });
+  }
+
+  if (options.validateEnv !== false) {
+    validateRuntimeConfig();
+  }
+
   const rootDir = options.rootDir ?? process.cwd();
-  const manifest = options.manifest ?? loadDiskManifest(rootDir);
+  const initialManifest = options.manifest ?? loadDiskManifest(rootDir);
+  const getManifest = (): ClientManifest => {
+    if (
+      !options.manifest &&
+      !options.embeddedAssets &&
+      process.env.NODE_ENV === 'development'
+    ) {
+      try {
+        return loadDiskManifest(rootDir);
+      } catch {
+        return initialManifest;
+      }
+    }
+    return initialManifest;
+  };
+
   const resolveAsset = createAssetResolver({
     rootDir,
     embeddedAssets: options.embeddedAssets,
@@ -154,11 +244,10 @@ export function startServer(options: ServerOptions = {}) {
 
   const port =
     options.port ?? (process.env.PORT ? Number(process.env.PORT) : 3000);
+  // Default to loopback 127.0.0.1 for safety (never rely on ambient HOSTNAME).
+  // Containerized deployments set WACRM_HOST=0.0.0.0 explicitly.
   const hostname =
-    options.hostname ??
-    process.env.WACRM_HOST ??
-    process.env.HOSTNAME ??
-    '0.0.0.0';
+    options.hostname ?? process.env.WACRM_HOST?.trim() ?? '127.0.0.1';
 
   const server = serve({
     port,
@@ -169,11 +258,6 @@ export function startServer(options: ServerOptions = {}) {
       const url = new URL(request.url);
       const { pathname } = url;
 
-      // Disable idle timeout on SSE connections so long-lived streams never drop.
-      if (pathname === '/api/realtime') {
-        srv.timeout(request, 0);
-      }
-
       // 1. Proxy gate (signed cookie verification, auth/protected redirects, /api/whatsapp/* guard)
       const proxyResult = await runProxy(request);
       if (proxyResult.kind === 'respond') {
@@ -182,7 +266,12 @@ export function startServer(options: ServerOptions = {}) {
       const clearInvalidCookie = proxyResult.clearInvalidCookie;
 
       const finalize = (res: Response): Response => {
-        const withClear = clearInvalidCookie
+        // Never clobber a fresh wacrm_session Set-Cookie emitted by login,
+        // signup, callback, or sliding refresh when the request carried a
+        // stale/expired cookie.
+        const shouldAppendClear =
+          clearInvalidCookie && !responseSetsSessionCookie(res);
+        const withClear = shouldAppendClear
           ? withSetCookies(res, [CLEAR_SESSION_COOKIE])
           : res;
         return applySecurityAndCacheHeaders(pathname, withClear);
@@ -191,6 +280,18 @@ export function startServer(options: ServerOptions = {}) {
       // 2. API and /auth/callback routes
       const apiResponse = await dispatchApiRequest(request);
       if (apiResponse) {
+        // Disable idle timeout ONLY for live GET /api/realtime SSE streams
+        // (never for HEAD, 401/403, or non-stream responses).
+        if (
+          request.method === 'GET' &&
+          pathname === '/api/realtime' &&
+          apiResponse.status === 200 &&
+          (apiResponse.headers.get('content-type') ?? '').includes(
+            'text/event-stream'
+          )
+        ) {
+          srv.timeout(request, 0);
+        }
         return finalize(apiResponse);
       }
 
@@ -223,7 +324,7 @@ export function startServer(options: ServerOptions = {}) {
         const locale = getActiveLocale();
         const isKnownRoute = matchAppRoute(pathname) !== null;
         const html = renderSpaHtml({
-          manifest,
+          manifest: getManifest(),
           locale,
           pathname,
           siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? '',
@@ -262,5 +363,13 @@ export function startServer(options: ServerOptions = {}) {
 }
 
 if (import.meta.main) {
-  startServer();
+  try {
+    startServer();
+  } catch (err) {
+    console.error(
+      '[wacrm] startup failed:',
+      err instanceof Error ? err.message : err
+    );
+    process.exit(1);
+  }
 }
