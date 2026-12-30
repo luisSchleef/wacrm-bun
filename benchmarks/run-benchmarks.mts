@@ -1,16 +1,21 @@
 #!/usr/bin/env bun
 /**
- * Reproducible controlled benchmark suite for WACRM:
- *   1. f39a639 — Upstream Node.js + Supabase
- *   2. e9f5cfa — Bun 1.5 + Supabase (intermediate)
- *   3. 40bf113 — Bun 1.5 + PostgreSQL 17 (standalone, native Bun tooling)
+ * Reproducible controlled benchmark suite for WACRM (public ancestry only):
+ *   1. f39a639 — Upstream Node.js + Mock Supabase (PostgREST/GoTrue HTTP mock)
+ *   2. c342fcf — Bun 1.5 + Mock Supabase (public equivalent of intermediate Bun port)
+ *   3. 68614e0 — Bun 1.5 + Real PostgreSQL 17 (standalone, native Bun tooling)
  *
- * Uses disposable temp directories, unique ports (13101-13103, 14999, 15439),
- * a disposable pgvector/pgvector:pg17 container, synthetic data, and a local
- * mock Supabase HTTP server. Cleans up only its own resources on exit.
+ * Security & isolation guarantees:
+ * - Never reads .env.local or inherits host secrets (allowlisted base env only).
+ * - Refuses to run if any required loopback port is already occupied.
+ * - Uses disposable temp directories, tmpfs-backed disposable pgvector/pgvector:pg17
+ *   container (zero anonymous Docker volumes), synthetic data, and cleans up only
+ *   its own resources on exit.
+ * - Samples process RSS (MiB) and Docker PG17 memory (MiB) / CPU (%) DURING active
+ *   load windows rather than post-load.
+ * - Forces uncached full-project typecheck (`bun check --force`) on 68614e0.
  */
 
-import { createServer, type Server } from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
@@ -20,6 +25,8 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { createServer as createNetServer } from 'node:net';
 import { join, resolve } from 'node:path';
 
 const REPO_ROOT = resolve(import.meta.dir, '..');
@@ -30,15 +37,15 @@ const PG_PORT = 15439;
 const MOCK_PORT = 14999;
 const APP_PORTS = {
   f39a639: 13101,
-  e9f5cfa: 13102,
-  '40bf113': 13103,
+  c342fcf: 13102,
+  '68614e0': 13103,
 } as const;
 
 const CONCURRENCY_LEVELS = [1, 10, 50, 100] as const;
 const LOAD_DURATION_MS = 4000;
 
 interface TargetSpec {
-  id: 'f39a639' | 'e9f5cfa' | '40bf113';
+  id: 'f39a639' | 'c342fcf' | '68614e0';
   label: string;
   runtime: 'node' | 'bun';
   backend: 'supabase-mock' | 'postgres17';
@@ -48,33 +55,29 @@ interface TargetSpec {
 const TARGETS: TargetSpec[] = [
   {
     id: 'f39a639',
-    label: 'Node.js + Supabase (f39a639)',
+    label: 'Node + Mock Supabase (f39a639)',
     runtime: 'node',
     backend: 'supabase-mock',
     port: APP_PORTS.f39a639,
   },
   {
-    id: 'e9f5cfa',
-    label: 'Bun 1.5 + Supabase (e9f5cfa)',
+    id: 'c342fcf',
+    label: 'Bun + Mock Supabase (c342fcf)',
     runtime: 'bun',
     backend: 'supabase-mock',
-    port: APP_PORTS.e9f5cfa,
+    port: APP_PORTS.c342fcf,
   },
   {
-    id: '40bf113',
-    label: 'Bun 1.5 + PostgreSQL 17 (40bf113)',
+    id: '68614e0',
+    label: 'Bun + Real PG17 (68614e0)',
     runtime: 'bun',
     backend: 'postgres17',
-    port: APP_PORTS['40bf113'],
+    port: APP_PORTS['68614e0'],
   },
 ];
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 interface LatencyStats {
-  concurrency: number;
+  concurrentClients: number;
   durationMs: number;
   requests: number;
   errors: number;
@@ -83,14 +86,15 @@ interface LatencyStats {
   p50Ms: number;
   p95Ms: number;
   p99Ms: number;
-  appRssMb: number;
+  peakAppRssMib: number;
+  meanAppRssMib: number;
   appCpuPct: number;
-  pgMemMb?: number;
-  pgCpuPct?: number;
+  peakPgMemMib?: number;
+  meanPgCpuPct?: number;
 }
 
 interface RealtimeStats {
-  users: number;
+  subscribers: number;
   eventsPublished: number;
   expectedDeliveries: number;
   receivedDeliveries: number;
@@ -98,20 +102,66 @@ interface RealtimeStats {
   p50Ms: number;
   p95Ms: number;
   p99Ms: number;
-  appRssMb: number;
+  peakAppRssMib: number;
+  meanAppRssMib: number;
   appCpuPct: number;
-  pgMemMb: number;
-  pgCpuPct: number;
+  peakPgMemMib: number;
+  meanPgCpuPct: number;
 }
 
 const builtImages: string[] = [];
 let pgStarted = false;
 const activeChildren: Array<ReturnType<typeof spawn>> = [];
 
+/** Allowlisted host env so benchmark runs never inherit real secrets or .env.local vars. */
+function cleanHostEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const allowlist = [
+    'PATH',
+    'HOME',
+    'USER',
+    'TMPDIR',
+    'LANG',
+    'LC_ALL',
+    'DOCKER_HOST',
+    'XDG_CACHE_HOME',
+    'BUN_INSTALL',
+  ];
+  const env: Record<string, string> = {
+    NEXT_TELEMETRY_DISABLED: '1',
+    CI: 'true',
+  };
+  for (const key of allowlist) {
+    const val = process.env[key];
+    if (val !== undefined) env[key] = val;
+  }
+  return { ...env, ...extra } as NodeJS.ProcessEnv;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function assertPortAvailable(port: number): Promise<void> {
+  await new Promise<void>((resolveOk, rejectBusy) => {
+    const srv = createNetServer();
+    srv.unref();
+    srv.once('error', () => {
+      rejectBusy(
+        new Error(
+          `Refusing to run benchmark: loopback port 127.0.0.1:${port} is already occupied.`
+        )
+      );
+    });
+    srv.listen(port, '127.0.0.1', () => {
+      srv.close(() => resolveOk());
+    });
+  });
+}
+
 function runCmd(
   cmd: string,
   args: string[],
-  opts: { cwd?: string; env?: Record<string, string | undefined> } = {}
+  opts: { cwd?: string; env?: Record<string, string> } = {}
 ): {
   ok: boolean;
   durationMs: number;
@@ -122,7 +172,7 @@ function runCmd(
   const start = performance.now();
   const res = spawnSync(cmd, args, {
     cwd: opts.cwd ?? REPO_ROOT,
-    env: { ...process.env, ...opts.env },
+    env: cleanHostEnv(opts.env),
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
   });
@@ -145,6 +195,13 @@ function median(values: number[]): number {
     : Number(sorted[mid].toFixed(2));
 }
 
+function mean(values: number[]): number {
+  if (values.length === 0) return 0;
+  return Number(
+    (values.reduce((acc, v) => acc + v, 0) / values.length).toFixed(1)
+  );
+}
+
 function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0;
   const idx = Math.min(
@@ -154,7 +211,7 @@ function percentile(sorted: number[], p: number): number {
   return Number(sorted[idx].toFixed(2));
 }
 
-function readProcessRssMb(pid: number): number {
+function readProcessRssMib(pid: number): number {
   try {
     const status = readFileSync(`/proc/${pid}/status`, 'utf8');
     const match = status.match(/VmRSS:\s+(\d+)\s+kB/);
@@ -170,27 +227,29 @@ function readProcessCpuTicks(pid: number): number {
     const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
     const rparen = stat.lastIndexOf(')');
     const fields = stat.slice(rparen + 2).split(' ');
-    // utime = fields[11], stime = fields[12] (0-indexed after state)
     return Number(fields[11] ?? 0) + Number(fields[12] ?? 0);
   } catch {
     return 0;
   }
 }
 
-function parseDockerMemMb(memUsage: string): number {
+function parseDockerMemMib(memUsage: string): number {
   const first = memUsage.split('/')[0]?.trim() ?? '';
   const m = first.match(/^([\d.]+)\s*(B|KiB|MiB|GiB|kB|MB|GB)$/i);
   if (!m) return 0;
   const val = Number(m[1]);
   const unit = m[2].toLowerCase();
-  if (unit === 'gib' || unit === 'gb') return Number((val * 1024).toFixed(1));
-  if (unit === 'mib' || unit === 'mb') return Number(val.toFixed(1));
-  if (unit === 'kib' || unit === 'kb') return Number((val / 1024).toFixed(2));
-  return Number((val / (1024 * 1024)).toFixed(3));
+  if (unit === 'gib') return Number((val * 1024).toFixed(1));
+  if (unit === 'gb') return Number(((val * 1000 ** 3) / 1024 ** 2).toFixed(1));
+  if (unit === 'mib') return Number(val.toFixed(1));
+  if (unit === 'mb') return Number(((val * 1000 ** 2) / 1024 ** 2).toFixed(1));
+  if (unit === 'kib') return Number((val / 1024).toFixed(2));
+  if (unit === 'kb') return Number(((val * 1000) / 1024 ** 2).toFixed(2));
+  return Number((val / 1024 ** 2).toFixed(3));
 }
 
 function readDockerContainerStats(name: string): {
-  memMb: number;
+  memMib: number;
   cpuPct: number;
 } {
   const res = runCmd('docker', [
@@ -200,23 +259,87 @@ function readDockerContainerStats(name: string): {
     '{{.MemUsage}}|{{.CPUPerc}}',
     name,
   ]);
-  if (!res.ok) return { memMb: 0, cpuPct: 0 };
+  if (!res.ok) return { memMib: 0, cpuPct: 0 };
   const [memPart = '', cpuPart = '0%'] = res.stdout.trim().split('|');
   return {
-    memMb: parseDockerMemMb(memPart),
+    memMib: parseDockerMemMib(memPart),
     cpuPct: Number(cpuPart.replace('%', '').trim()) || 0,
+  };
+}
+
+/** Background sampler that collects live app RSS and Docker PG17 stats DURING load. */
+function startLoadSampler(pid: number, pgContainer?: string) {
+  const appRssSamples: number[] = [];
+  const pgMemSamples: number[] = [];
+  const pgCpuSamples: number[] = [];
+  let stopped = false;
+
+  const sampleRss = () => {
+    const v = readProcessRssMib(pid);
+    if (v > 0) appRssSamples.push(v);
+  };
+  sampleRss();
+  const rssTimer = setInterval(sampleRss, 200);
+
+  let pgLoopPromise: Promise<void> = Promise.resolve();
+  if (pgContainer) {
+    pgLoopPromise = (async () => {
+      while (!stopped) {
+        const proc = spawn(
+          'docker',
+          [
+            'stats',
+            '--no-stream',
+            '--format',
+            '{{.MemUsage}}|{{.CPUPerc}}',
+            pgContainer,
+          ],
+          { env: cleanHostEnv(), stdio: ['ignore', 'pipe', 'ignore'] }
+        );
+        let out = '';
+        proc.stdout?.on('data', (chunk: Buffer) => {
+          out += chunk.toString('utf8');
+        });
+        await new Promise<void>((res) => proc.once('close', () => res()));
+        const [memPart = '', cpuPart = '0%'] = out.trim().split('|');
+        const memMib = parseDockerMemMib(memPart);
+        const cpuPct = Number(cpuPart.replace('%', '').trim()) || 0;
+        if (memMib > 0) {
+          pgMemSamples.push(memMib);
+          pgCpuSamples.push(cpuPct);
+        }
+        if (!stopped) await sleep(200);
+      }
+    })();
+  }
+
+  return {
+    async stop() {
+      stopped = true;
+      clearInterval(rssTimer);
+      sampleRss();
+      await pgLoopPromise;
+      return {
+        peakAppRssMib:
+          appRssSamples.length > 0 ? Math.max(...appRssSamples) : 0,
+        meanAppRssMib: mean(appRssSamples),
+        peakPgMemMib: pgMemSamples.length > 0 ? Math.max(...pgMemSamples) : 0,
+        meanPgCpuPct: mean(pgCpuSamples),
+      };
+    },
   };
 }
 
 function exportCommit(sha: string, destDir: string): void {
   mkdirSync(destDir, { recursive: true });
-  const archive = spawnSync('bash', [
-    '-c',
-    `git -C "${REPO_ROOT}" archive "${sha}" | tar -x -C "${destDir}"`,
-  ]);
+  const archive = spawnSync(
+    'bash',
+    ['-c', `git -C "${REPO_ROOT}" archive "${sha}" | tar -x -C "${destDir}"`],
+    { env: cleanHostEnv() }
+  );
   if (archive.status !== 0) {
     throw new Error(
-      `Failed to export commit ${sha}: ${archive.stderr?.toString()}`
+      `Failed to export commit ${sha} from current repository ancestry: ${archive.stderr?.toString()}`
     );
   }
 }
@@ -253,6 +376,8 @@ async function startDisposablePostgres(): Promise<string> {
     '--rm',
     '--name',
     PG_CONTAINER,
+    '--tmpfs',
+    '/var/lib/postgresql/data:rw,noexec,nosuid',
     '-e',
     'POSTGRES_USER=postgres',
     '-e',
@@ -307,7 +432,7 @@ async function waitForHealth(
 
 async function runHttpLoad(opts: {
   url: string;
-  concurrency: number;
+  concurrentClients: number;
   durationMs: number;
   pid: number;
   headers?: Record<string, string>;
@@ -317,22 +442,22 @@ async function runHttpLoad(opts: {
   let errors = 0;
   let requests = 0;
 
-  // Brief warmup
   await Promise.all(
-    Array.from({ length: Math.min(opts.concurrency, 5) }, async () => {
+    Array.from({ length: Math.min(opts.concurrentClients, 5) }, async () => {
       try {
         await fetch(opts.url, { headers: opts.headers });
       } catch {
-        // ignore warmup error
+        // ignore warmup
       }
     })
   );
 
+  const sampler = startLoadSampler(opts.pid, opts.pgContainer);
   const cpuStart = readProcessCpuTicks(opts.pid);
   const t0 = performance.now();
   const endAt = t0 + opts.durationMs;
 
-  const workers = Array.from({ length: opts.concurrency }, async () => {
+  const workers = Array.from({ length: opts.concurrentClients }, async () => {
     while (performance.now() < endAt) {
       const reqStart = performance.now();
       try {
@@ -355,15 +480,14 @@ async function runHttpLoad(opts: {
   await Promise.all(workers);
   const elapsedMs = performance.now() - t0;
   const cpuEnd = readProcessCpuTicks(opts.pid);
-  const rssMb = readProcessRssMb(opts.pid);
-  // Linux USER_HZ is 100 ticks/sec -> (ticks / 100) / (elapsedMs / 1000) * 100 = ticks / (elapsedMs / 1000)
+  const sampled = await sampler.stop();
   const appCpuPct = Number(
     ((cpuEnd - cpuStart) / (elapsedMs / 1000)).toFixed(1)
   );
 
   latencies.sort((a, b) => a - b);
   const stats: LatencyStats = {
-    concurrency: opts.concurrency,
+    concurrentClients: opts.concurrentClients,
     durationMs: Math.round(elapsedMs),
     requests,
     errors,
@@ -373,14 +497,14 @@ async function runHttpLoad(opts: {
     p50Ms: percentile(latencies, 50),
     p95Ms: percentile(latencies, 95),
     p99Ms: percentile(latencies, 99),
-    appRssMb: rssMb,
+    peakAppRssMib: sampled.peakAppRssMib,
+    meanAppRssMib: sampled.meanAppRssMib,
     appCpuPct,
   };
 
   if (opts.pgContainer) {
-    const pg = readDockerContainerStats(opts.pgContainer);
-    stats.pgMemMb = pg.memMb;
-    stats.pgCpuPct = pg.cpuPct;
+    stats.peakPgMemMib = sampled.peakPgMemMib;
+    stats.meanPgCpuPct = sampled.meanPgCpuPct;
   }
   return stats;
 }
@@ -438,10 +562,10 @@ async function seedSyntheticData(
   }
   const accountJson = (await accountRes.json()) as { account?: { id: string } };
   const accountId = accountJson.account?.id;
-  if (!accountId)
+  if (!accountId) {
     throw new Error('Could not resolve synthetic accountId from /api/account');
+  }
 
-  // Seed 200 contacts, 1 conversation, and 100 messages directly via Bun.SQL
   const sql = new Bun.SQL(dbUrl);
   try {
     await sql.unsafe(
@@ -471,8 +595,9 @@ async function seedSyntheticData(
       [accountId, userId, contactId]
     );
     const conversationId = convRows[0]?.id;
-    if (!conversationId)
+    if (!conversationId) {
       throw new Error('Could not resolve synthetic conversationId');
+    }
 
     await sql.unsafe(
       `INSERT INTO public.messages (conversation_id, sender_type, content_type, content_text, status)
@@ -498,7 +623,7 @@ async function runRealtimeBenchmark(opts: {
   dbUrl: string;
   accountId: string;
   conversationId: string;
-  users: number;
+  subscribers: number;
   pid: number;
 }): Promise<RealtimeStats> {
   const eventsToPublish = 5;
@@ -507,7 +632,7 @@ async function runRealtimeBenchmark(opts: {
   const publishTimes = new Map<string, number>();
   const latencies: number[] = [];
 
-  for (let i = 0; i < opts.users; i++) {
+  for (let i = 0; i < opts.subscribers; i++) {
     const ac = new AbortController();
     controllers.push(ac);
     const connected = new Promise<void>((resolveConn, rejectConn) => {
@@ -567,12 +692,13 @@ async function runRealtimeBenchmark(opts: {
   await Promise.all(connectedPromises);
   await sleep(150);
 
+  const sampler = startLoadSampler(opts.pid, PG_CONTAINER);
   const cpuStart = readProcessCpuTicks(opts.pid);
   const t0 = performance.now();
   const sql = new Bun.SQL(opts.dbUrl);
   try {
     for (let e = 0; e < eventsToPublish; e++) {
-      const marker = `sse-bench-${opts.users}-${e}-${randomBytes(3).toString('hex')}`;
+      const marker = `sse-bench-${opts.subscribers}-${e}-${randomBytes(3).toString('hex')}`;
       publishTimes.set(marker, performance.now());
       await sql.unsafe(
         `INSERT INTO public.messages (conversation_id, sender_type, content_type, content_text, status)
@@ -585,8 +711,7 @@ async function runRealtimeBenchmark(opts: {
     await sql.close();
   }
 
-  // Wait up to 1500ms for all deliveries to arrive
-  const expected = opts.users * eventsToPublish;
+  const expected = opts.subscribers * eventsToPublish;
   const waitEnd = performance.now() + 1500;
   while (latencies.length < expected && performance.now() < waitEnd) {
     await sleep(50);
@@ -594,18 +719,17 @@ async function runRealtimeBenchmark(opts: {
 
   const elapsedMs = performance.now() - t0;
   const cpuEnd = readProcessCpuTicks(opts.pid);
-  const appRssMb = readProcessRssMb(opts.pid);
+  const sampled = await sampler.stop();
   const appCpuPct = Number(
     ((cpuEnd - cpuStart) / (elapsedMs / 1000)).toFixed(1)
   );
-  const pg = readDockerContainerStats(PG_CONTAINER);
 
   for (const ac of controllers) ac.abort();
   await sleep(100);
 
   latencies.sort((a, b) => a - b);
   return {
-    users: opts.users,
+    subscribers: opts.subscribers,
     eventsPublished: eventsToPublish,
     expectedDeliveries: expected,
     receivedDeliveries: latencies.length,
@@ -616,10 +740,11 @@ async function runRealtimeBenchmark(opts: {
     p50Ms: percentile(latencies, 50),
     p95Ms: percentile(latencies, 95),
     p99Ms: percentile(latencies, 99),
-    appRssMb,
+    peakAppRssMib: sampled.peakAppRssMib,
+    meanAppRssMib: sampled.meanAppRssMib,
     appCpuPct,
-    pgMemMb: pg.memMb,
-    pgCpuPct: pg.cpuPct,
+    peakPgMemMib: sampled.peakPgMemMib,
+    meanPgCpuPct: sampled.meanPgCpuPct,
   };
 }
 
@@ -632,10 +757,16 @@ function cleanup(): void {
     }
   }
   if (pgStarted) {
-    spawnSync('docker', ['rm', '-f', PG_CONTAINER], { stdio: 'ignore' });
+    spawnSync('docker', ['rm', '-f', PG_CONTAINER], {
+      env: cleanHostEnv(),
+      stdio: 'ignore',
+    });
   }
   for (const img of builtImages) {
-    spawnSync('docker', ['rmi', '-f', img], { stdio: 'ignore' });
+    spawnSync('docker', ['rmi', '-f', img], {
+      env: cleanHostEnv(),
+      stdio: 'ignore',
+    });
   }
   if (existsSync(TMP_ROOT)) {
     rmSync(TMP_ROOT, { recursive: true, force: true });
@@ -653,9 +784,21 @@ process.on('SIGTERM', () => {
 
 async function main() {
   console.log(`[bench] Run ID: ${RUN_ID}`);
-  mkdirSync(TMP_ROOT, { recursive: true });
 
+  // Refuse to run if any benchmark port is already occupied before sending traffic.
+  for (const port of [
+    PG_PORT,
+    MOCK_PORT,
+    APP_PORTS.f39a639,
+    APP_PORTS.c342fcf,
+    APP_PORTS['68614e0'],
+  ]) {
+    await assertPortAvailable(port);
+  }
+
+  mkdirSync(TMP_ROOT, { recursive: true });
   const mockServer = startMockSupabaseServer();
+
   const results: Record<string, unknown> = {
     generatedAt: new Date().toISOString(),
     environment: {
@@ -666,27 +809,26 @@ async function main() {
     },
     targets: {} as Record<string, unknown>,
     realtimeSseBunPg17: [] as RealtimeStats[],
-    authenticatedContactsBunPg17: [] as LatencyStats[],
+    authenticatedSessionBunPg17: [] as LatencyStats[],
   };
 
   try {
     const dbUrl = await startDisposablePostgres();
     const pgIdle = readDockerContainerStats(PG_CONTAINER);
     results.pg17Idle = pgIdle;
-    console.log(`[bench] Disposable PG17 ready (idle ${pgIdle.memMb} MB)`);
+    console.log(`[bench] Disposable PG17 ready (idle ${pgIdle.memMib} MiB)`);
 
     for (const target of TARGETS) {
       console.log(`\n[bench] === Benchmarking ${target.label} ===`);
       const workDir = join(TMP_ROOT, target.id);
       exportCommit(target.id, workDir);
 
-      // 1. Tooling: install (clean node_modules, warm cache)
+      // 1. Clean dependency install (warm package cache, clean node_modules)
       const pkgMgr = target.runtime === 'node' ? 'npm' : 'bun';
       const installArgs =
         target.runtime === 'node'
           ? ['ci', '--no-audit', '--no-fund']
           : ['install', '--frozen-lockfile'];
-      // First pass warms cache, second pass measures clean install from warm cache
       const warmInstall = runCmd(pkgMgr, installArgs, { cwd: workDir });
       if (!warmInstall.ok) {
         throw new Error(
@@ -697,7 +839,6 @@ async function main() {
       const installRun = runCmd(pkgMgr, installArgs, { cwd: workDir });
       console.log(`[bench]   install: ${installRun.durationMs} ms`);
 
-      // Env for build & tooling
       const baseEnv: Record<string, string> =
         target.backend === 'supabase-mock'
           ? {
@@ -706,7 +847,6 @@ async function main() {
               SUPABASE_SERVICE_ROLE_KEY: 'bench-service-role-key-synthetic',
               ENCRYPTION_KEY: '0'.repeat(64),
               META_APP_SECRET: 'bench-meta-secret',
-              NEXT_TELEMETRY_DISABLED: '1',
             }
           : {
               DATABASE_URL: dbUrl,
@@ -714,10 +854,9 @@ async function main() {
               ENCRYPTION_KEY: '0'.repeat(64),
               META_APP_SECRET: 'bench-meta-secret',
               STORAGE_DIR: join(workDir, 'data/storage'),
-              NEXT_TELEMETRY_DISABLED: '1',
             };
 
-      // 2. Build
+      // 2. Production build
       const buildRun = runCmd(pkgMgr, ['run', 'build'], {
         cwd: workDir,
         env: baseEnv,
@@ -729,30 +868,56 @@ async function main() {
       }
       console.log(`[bench]   build: ${buildRun.durationMs} ms`);
 
-      // 3. Tooling checks (median of 3 runs each)
-      const measureTool = (scriptName: string, runs = 3) => {
+      // 3. Tooling checks (median of 3 runs; uncached full-project check for typecheck)
+      const measureTool = (
+        cmd: string,
+        cmdArgs: string[],
+        runs = 3
+      ): {
+        medianMs: number;
+        runsMs: number[];
+        passed: boolean;
+        filesChecked?: number;
+      } => {
         const times: number[] = [];
         let passed = true;
+        let filesChecked: number | undefined;
         for (let i = 0; i < runs; i++) {
-          const r = runCmd(pkgMgr, ['run', scriptName], {
-            cwd: workDir,
-            env: baseEnv,
-          });
+          const r = runCmd(cmd, cmdArgs, { cwd: workDir, env: baseEnv });
           if (!r.ok) passed = false;
           times.push(r.durationMs);
+          const m = `${r.stdout}\n${r.stderr}`.match(
+            /No type errors in (\d+) files/
+          );
+          if (m) filesChecked = Number(m[1]);
         }
-        return { medianMs: median(times), runsMs: times, passed };
+        return {
+          medianMs: median(times),
+          runsMs: times,
+          passed,
+          ...(filesChecked !== undefined ? { filesChecked } : {}),
+        };
       };
 
-      const testMetric = measureTool('test');
-      const lintMetric = measureTool('lint');
-      const fmtMetric = measureTool('format:check');
-      const typecheckMetric = measureTool('typecheck');
+      const testMetric = measureTool(pkgMgr, ['run', 'test']);
+      const lintMetric = measureTool(pkgMgr, ['run', 'lint']);
+      const fmtMetric = measureTool(pkgMgr, ['run', 'format:check']);
+      // Force full uncached typecheck on 68614e0 (`bun check --force`) so incremental
+      // cache hits do not skew comparison against `tsc --noEmit`.
+      const typecheckColdMetric =
+        target.id === '68614e0'
+          ? measureTool('bun', ['--no-env-file', 'check', '--force'])
+          : measureTool(pkgMgr, ['run', 'typecheck']);
+      const typecheckIncrementalMetric =
+        target.id === '68614e0'
+          ? measureTool('bun', ['--no-env-file', 'check'])
+          : undefined;
+
       console.log(
-        `[bench]   test=${testMetric.medianMs}ms(${testMetric.passed}) lint=${lintMetric.medianMs}ms(${lintMetric.passed}) fmt=${fmtMetric.medianMs}ms(${fmtMetric.passed}) typecheck=${typecheckMetric.medianMs}ms(${typecheckMetric.passed})`
+        `[bench]   test=${testMetric.medianMs}ms(${testMetric.passed}) lint=${lintMetric.medianMs}ms(${lintMetric.passed}) fmt=${fmtMetric.medianMs}ms(${fmtMetric.passed}) typecheck_cold=${typecheckColdMetric.medianMs}ms(${typecheckColdMetric.passed}${typecheckColdMetric.filesChecked ? `, ${typecheckColdMetric.filesChecked} files` : ''})`
       );
 
-      // 4. Docker image size & build time
+      // 4. Docker image size & build time (linux/amd64 local build)
       const imgTag = `wacrm-bench:${target.id}-${RUN_ID}`;
       const dockerArgs = ['build', '-t', imgTag];
       if (target.backend === 'supabase-mock') {
@@ -769,9 +934,10 @@ async function main() {
         );
       }
       dockerArgs.push('.');
-      // For 40bf113, also ignore scripts/e2e-run.mts during Docker image build so
-      // the Docker build does not fail on e2e/ being excluded in .dockerignore.
-      if (target.id === '40bf113') {
+      // 68614e0 (replayed from 40bf113) lacked scripts/e2e-run.mts in .dockerignore;
+      // patched permanently in 6914667. Apply same .dockerignore line in temp export
+      // so the 68614e0 image can build cleanly.
+      if (target.id === '68614e0') {
         const diPath = join(workDir, '.dockerignore');
         const di = readFileSync(diPath, 'utf8');
         if (!di.includes('scripts/e2e-run.mts')) {
@@ -794,21 +960,20 @@ async function main() {
         ]);
         imageSizeBytes = Number(inspect.stdout.trim()) || 0;
       }
-      const imageSizeMb = Number((imageSizeBytes / (1024 * 1024)).toFixed(1));
+      const imageSizeMib = Number((imageSizeBytes / 1024 ** 2).toFixed(1));
       console.log(
-        `[bench]   docker image: ${imageSizeMb} MB (build ${imgBuild.durationMs} ms)`
+        `[bench]   docker image (linux/amd64): ${imageSizeMib} MiB (build ${imgBuild.durationMs} ms)`
       );
 
-      // 5. Production runtime startup + idle RAM + HTTP load
+      // 5. Production runtime startup + idle RSS + HTTP load (during-load sampling)
       if (target.backend === 'postgres17') {
-        const mig = runCmd('bun', ['run', 'db:migrate'], {
+        const mig = runCmd('bun', ['--no-env-file', 'scripts/db-migrate.mts'], {
           cwd: workDir,
           env: baseEnv,
         });
         if (!mig.ok) throw new Error(`db:migrate failed: ${mig.stderr}`);
       }
 
-      // Copy static & public into standalone for next standalone execution
       const standaloneDir = join(workDir, '.next/standalone');
       runCmd('cp', [
         '-r',
@@ -824,28 +989,31 @@ async function main() {
       }
 
       const serverCmd = target.runtime === 'node' ? 'node' : 'bun';
-      const serverChild = spawn(serverCmd, ['server.js'], {
+      const serverArgs =
+        target.runtime === 'bun'
+          ? ['--no-env-file', 'server.js']
+          : ['server.js'];
+      const serverChild = spawn(serverCmd, serverArgs, {
         cwd: standaloneDir,
-        env: {
-          ...process.env,
+        env: cleanHostEnv({
           ...baseEnv,
           NODE_ENV: 'production',
           PORT: String(target.port),
           HOSTNAME: '127.0.0.1',
-        },
+        }),
         stdio: 'ignore',
       });
       activeChildren.push(serverChild);
 
       const startupMs = await waitForHealth(target.port);
       await sleep(500);
-      const idleRssMb = readProcessRssMb(serverChild.pid!);
+      const idleRssMib = readProcessRssMib(serverChild.pid!);
       const idlePg =
         target.backend === 'postgres17'
           ? readDockerContainerStats(PG_CONTAINER)
           : undefined;
       console.log(
-        `[bench]   startup=${startupMs}ms idleRss=${idleRssMb}MB${idlePg ? ` pgIdle=${idlePg.memMb}MB` : ''}`
+        `[bench]   startup=${startupMs}ms idleRss=${idleRssMib}MiB${idlePg ? ` pgIdle=${idlePg.memMib}MiB` : ''}`
       );
 
       const healthLoad: LatencyStats[] = [];
@@ -853,7 +1021,7 @@ async function main() {
       for (const c of CONCURRENCY_LEVELS) {
         const h = await runHttpLoad({
           url: `http://127.0.0.1:${target.port}/api/health`,
-          concurrency: c,
+          concurrentClients: c,
           durationMs: LOAD_DURATION_MS,
           pid: serverChild.pid!,
           pgContainer:
@@ -863,7 +1031,7 @@ async function main() {
 
         const l = await runHttpLoad({
           url: `http://127.0.0.1:${target.port}/login`,
-          concurrency: c,
+          concurrentClients: c,
           durationMs: LOAD_DURATION_MS,
           pid: serverChild.pid!,
           pgContainer:
@@ -871,12 +1039,12 @@ async function main() {
         });
         loginLoad.push(l);
         console.log(
-          `[bench]   c=${c}: /api/health ${h.rps} rps (p95 ${h.p95Ms}ms, err ${h.errorRatePct}%) | /login ${l.rps} rps (p95 ${l.p95Ms}ms, err ${l.errorRatePct}%) | RSS ${l.appRssMb}MB`
+          `[bench]   clients=${c}: /api/health ${h.rps} rps (p95 ${h.p95Ms}ms, err ${h.errorRatePct}%) | /login ${l.rps} rps (p95 ${l.p95Ms}ms, err ${l.errorRatePct}%) | peakRSS ${l.peakAppRssMib}MiB`
         );
       }
 
-      // 6. For Bun+PG17, run authenticated API + SSE Realtime scaling
-      if (target.id === '40bf113') {
+      // 6. Authenticated session + SSE Realtime scaling on 68614e0 (Bun + Real PG17)
+      if (target.id === '68614e0') {
         console.log(
           '[bench]   Seeding synthetic data for authenticated API & SSE Realtime...'
         );
@@ -888,33 +1056,33 @@ async function main() {
         for (const c of CONCURRENCY_LEVELS) {
           const authStats = await runHttpLoad({
             url: `http://127.0.0.1:${target.port}/api/auth/session`,
-            concurrency: c,
+            concurrentClients: c,
             durationMs: LOAD_DURATION_MS,
             pid: serverChild.pid!,
             headers: { Cookie: seeded.cookie },
             pgContainer: PG_CONTAINER,
           });
-          (results.authenticatedContactsBunPg17 as LatencyStats[]).push(
+          (results.authenticatedSessionBunPg17 as LatencyStats[]).push(
             authStats
           );
           console.log(
-            `[bench]   auth /api/auth/session c=${c}: ${authStats.rps} rps (p95 ${authStats.p95Ms}ms, err ${authStats.errorRatePct}%, RSS ${authStats.appRssMb}MB)`
+            `[bench]   auth /api/auth/session clients=${c}: ${authStats.rps} rps (p95 ${authStats.p95Ms}ms, err ${authStats.errorRatePct}%, peakRSS ${authStats.peakAppRssMib}MiB, pgCPU ${authStats.meanPgCpuPct}%)`
           );
         }
 
-        for (const users of CONCURRENCY_LEVELS) {
+        for (const subscribers of CONCURRENCY_LEVELS) {
           const sse = await runRealtimeBenchmark({
             baseUrl: `http://127.0.0.1:${target.port}`,
             cookie: seeded.cookie,
             dbUrl,
             accountId: seeded.accountId,
             conversationId: seeded.conversationId,
-            users,
+            subscribers,
             pid: serverChild.pid!,
           });
           (results.realtimeSseBunPg17 as RealtimeStats[]).push(sse);
           console.log(
-            `[bench]   SSE realtime users=${users}: delivered ${sse.receivedDeliveries}/${sse.expectedDeliveries} (${sse.deliveryRatePct}%), p50=${sse.p50Ms}ms p95=${sse.p95Ms}ms p99=${sse.p99Ms}ms, RSS=${sse.appRssMb}MB`
+            `[bench]   SSE realtime subscribers=${subscribers}: delivered ${sse.receivedDeliveries}/${sse.expectedDeliveries} (${sse.deliveryRatePct}%), p50=${sse.p50Ms}ms p95=${sse.p95Ms}ms p99=${sse.p99Ms}ms, peakRSS=${sse.peakAppRssMib}MiB`
           );
         }
       }
@@ -932,19 +1100,23 @@ async function main() {
           test: testMetric,
           lint: lintMetric,
           formatCheck: fmtMetric,
-          typecheck: typecheckMetric,
+          typecheckCold: typecheckColdMetric,
+          ...(typecheckIncrementalMetric
+            ? { typecheckIncremental: typecheckIncrementalMetric }
+            : {}),
         },
         docker: {
+          platform: 'linux/amd64',
           imageSizeBytes,
-          imageSizeMb,
+          imageSizeMib,
           buildMs: imgBuild.durationMs,
         },
         runtimeMetrics: {
           startupMs,
-          idleAppRssMb: idleRssMb,
-          idlePgMemMb: idlePg?.memMb ?? null,
-          idleWholeStackMb: idlePg
-            ? Number((idleRssMb + idlePg.memMb).toFixed(1))
+          idleAppRssMib: idleRssMib,
+          idlePgMemMib: idlePg?.memMib ?? null,
+          idleWholeStackMib: idlePg
+            ? Number((idleRssMib + idlePg.memMib).toFixed(1))
             : null,
           healthLoad,
           loginLoad,

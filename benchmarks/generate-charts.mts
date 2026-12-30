@@ -12,25 +12,33 @@ const RESULTS_PATH = join(REPO_ROOT, 'benchmarks/results.json');
 const OUT_DIR = join(REPO_ROOT, 'docs/benchmarks');
 
 interface LatencyStats {
-  concurrency: number;
+  concurrentClients: number;
   rps: number;
   p50Ms: number;
   p95Ms: number;
   p99Ms: number;
   errorRatePct: number;
-  appRssMb: number;
+  peakAppRssMib: number;
+  meanAppRssMib: number;
   appCpuPct: number;
-  pgMemMb?: number;
+  peakPgMemMib?: number;
+  meanPgCpuPct?: number;
 }
 
 interface RealtimeStats {
-  users: number;
+  subscribers: number;
   deliveryRatePct: number;
   p50Ms: number;
   p95Ms: number;
   p99Ms: number;
-  appRssMb: number;
-  pgMemMb: number;
+  peakAppRssMib: number;
+  peakPgMemMib: number;
+}
+
+interface ToolMetric {
+  medianMs: number;
+  passed: boolean;
+  filesChecked?: number;
 }
 
 interface TargetData {
@@ -38,17 +46,18 @@ interface TargetData {
   tooling: {
     installMs: number;
     buildMs: number;
-    test: { medianMs: number };
-    lint: { medianMs: number };
-    formatCheck: { medianMs: number };
-    typecheck: { medianMs: number };
+    test: ToolMetric;
+    lint: ToolMetric;
+    formatCheck: ToolMetric;
+    typecheckCold: ToolMetric;
+    typecheckIncremental?: ToolMetric;
   };
-  docker: { imageSizeMb: number; buildMs: number };
+  docker: { platform: string; imageSizeMib: number; buildMs: number };
   runtimeMetrics: {
     startupMs: number;
-    idleAppRssMb: number;
-    idlePgMemMb: number | null;
-    idleWholeStackMb: number | null;
+    idleAppRssMib: number;
+    idlePgMemMib: number | null;
+    idleWholeStackMib: number | null;
     healthLoad: LatencyStats[];
     loginLoad: LatencyStats[];
   };
@@ -61,11 +70,11 @@ interface Results {
   };
   targets: {
     f39a639: TargetData;
-    e9f5cfa: TargetData;
-    '40bf113': TargetData;
+    c342fcf: TargetData;
+    '68614e0': TargetData;
   };
   realtimeSseBunPg17: RealtimeStats[];
-  authenticatedContactsBunPg17: LatencyStats[];
+  authenticatedSessionBunPg17: LatencyStats[];
 }
 
 const COLORS = {
@@ -94,18 +103,17 @@ function fmtSec(ms: number): string {
 function renderGroupedHorizontalBarChart(opts: {
   title: string;
   subtitle: string;
-  unit: string;
   categories: Array<{
     name: string;
     values: number[];
-    formatter?: (v: number) => string;
+    labels: string[];
   }>;
   series: Array<{ name: string; color: string }>;
   footer?: string;
 }): string {
-  const width = 820;
-  const padLeft = 155;
-  const padRight = 85;
+  const width = 840;
+  const padLeft = 170;
+  const padRight = 115;
   const padTop = 86;
   const padBottom = opts.footer ? 52 : 34;
   const barH = 16;
@@ -135,7 +143,6 @@ function renderGroupedHorizontalBarChart(opts: {
     `<text x="24" y="54" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="${COLORS.muted}">${esc(opts.subtitle)}</text>`
   );
 
-  // Legend
   let lx = 24;
   for (const s of opts.series) {
     lines.push(
@@ -144,10 +151,9 @@ function renderGroupedHorizontalBarChart(opts: {
     lines.push(
       `<text x="${lx + 18}" y="74" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="${COLORS.text}">${esc(s.name)}</text>`
     );
-    lx += s.name.length * 7.2 + 38;
+    lx += s.name.length * 6.9 + 34;
   }
 
-  // Gridlines
   for (let t = 0; t <= 4; t++) {
     const gx = padLeft + (chartW * t) / 4;
     lines.push(
@@ -163,12 +169,11 @@ function renderGroupedHorizontalBarChart(opts: {
     cat.values.forEach((val, si) => {
       const by = gy + si * (barH + barGap);
       const bw = Math.max(2, (val / maxVal) * chartW);
-      const label = cat.formatter ? cat.formatter(val) : `${val}${opts.unit}`;
       lines.push(
         `<rect x="${padLeft}" y="${by}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="${opts.series[si].color}"/>`
       );
       lines.push(
-        `<text x="${(padLeft + bw + 6).toFixed(1)}" y="${by + 12}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="${COLORS.text}">${esc(label)}</text>`
+        `<text x="${(padLeft + bw + 6).toFixed(1)}" y="${by + 12}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="${COLORS.text}">${esc(cat.labels[si])}</text>`
       );
     });
   });
@@ -196,7 +201,7 @@ function renderLineScalingChart(opts: {
   }>;
   footer: string;
 }): string {
-  const width = 820;
+  const width = 840;
   const height = 360;
   const padLeft = 72;
   const padRight = 32;
@@ -230,7 +235,7 @@ function renderLineScalingChart(opts: {
     lines.push(
       `<text x="${lx + 18}" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="${COLORS.text}">${esc(s.name)}</text>`
     );
-    lx += s.name.length * 7.2 + 38;
+    lx += s.name.length * 6.9 + 34;
   }
 
   for (let i = 0; i <= 4; i++) {
@@ -294,21 +299,23 @@ function main() {
   mkdirSync(OUT_DIR, { recursive: true });
 
   const n = data.targets.f39a639;
-  const bs = data.targets.e9f5cfa;
-  const bp = data.targets['40bf113'];
+  const bs = data.targets.c342fcf;
+  const bp = data.targets['68614e0'];
   const hw = `Node ${data.environment.nodeVersion} vs Bun ${data.environment.bunVersion}`;
 
   const series3 = [
-    { name: 'Node + Supabase (f39a639)', color: COLORS.node },
-    { name: 'Bun + Supabase (e9f5cfa)', color: COLORS.bunSupa },
-    { name: 'Bun + PostgreSQL 17 (40bf113)', color: COLORS.bunPg },
+    { name: 'Node + Mock Supabase (f39a639)', color: COLORS.node },
+    { name: 'Bun + Mock Supabase (c342fcf)', color: COLORS.bunSupa },
+    { name: 'Bun + Real PG17 (68614e0)', color: COLORS.bunPg },
   ];
+
+  const fmtToolLabel = (m: ToolMetric) =>
+    `${fmtSec(m.medianMs)}${m.passed ? '' : ' (fail)'}`;
 
   // 1. Developer Tooling
   const toolingSvg = renderGroupedHorizontalBarChart({
     title: 'Developer Tooling Duration (Lower is Better)',
-    subtitle: `Clean install (warm cache), production build, and median of 3 runs for checks — ${hw}`,
-    unit: 'ms',
+    subtitle: `Warm-cache clean install, production build, and median of 3 uncached runs — ${hw}`,
     series: series3,
     categories: [
       {
@@ -318,12 +325,20 @@ function main() {
           bs.tooling.installMs,
           bp.tooling.installMs,
         ],
-        formatter: fmtSec,
+        labels: [
+          fmtSec(n.tooling.installMs),
+          fmtSec(bs.tooling.installMs),
+          fmtSec(bp.tooling.installMs),
+        ],
       },
       {
         name: 'Prod Build',
         values: [n.tooling.buildMs, bs.tooling.buildMs, bp.tooling.buildMs],
-        formatter: fmtSec,
+        labels: [
+          fmtSec(n.tooling.buildMs),
+          fmtSec(bs.tooling.buildMs),
+          fmtSec(bp.tooling.buildMs),
+        ],
       },
       {
         name: 'Unit Tests',
@@ -332,7 +347,11 @@ function main() {
           bs.tooling.test.medianMs,
           bp.tooling.test.medianMs,
         ],
-        formatter: fmtSec,
+        labels: [
+          fmtToolLabel(n.tooling.test),
+          fmtToolLabel(bs.tooling.test),
+          fmtToolLabel(bp.tooling.test),
+        ],
       },
       {
         name: 'Lint',
@@ -341,7 +360,11 @@ function main() {
           bs.tooling.lint.medianMs,
           bp.tooling.lint.medianMs,
         ],
-        formatter: fmtSec,
+        labels: [
+          fmtToolLabel(n.tooling.lint),
+          fmtToolLabel(bs.tooling.lint),
+          fmtToolLabel(bp.tooling.lint),
+        ],
       },
       {
         name: 'Format Check',
@@ -350,38 +373,46 @@ function main() {
           bs.tooling.formatCheck.medianMs,
           bp.tooling.formatCheck.medianMs,
         ],
-        formatter: fmtSec,
+        labels: [
+          fmtToolLabel(n.tooling.formatCheck),
+          fmtToolLabel(bs.tooling.formatCheck),
+          fmtToolLabel(bp.tooling.formatCheck),
+        ],
       },
       {
-        name: 'Typecheck',
+        name: 'Typecheck (Cold)',
         values: [
-          n.tooling.typecheck.medianMs,
-          bs.tooling.typecheck.medianMs,
-          bp.tooling.typecheck.medianMs,
+          n.tooling.typecheckCold.medianMs,
+          bs.tooling.typecheckCold.medianMs,
+          bp.tooling.typecheckCold.medianMs,
         ],
-        formatter: fmtSec,
+        labels: [
+          fmtToolLabel(n.tooling.typecheckCold),
+          fmtToolLabel(bs.tooling.typecheckCold),
+          fmtToolLabel(bp.tooling.typecheckCold),
+        ],
       },
     ],
     footer:
-      'f39a639: npm/vitest/eslint/prettier/tsc | e9f5cfa: bun + vitest/eslint/prettier/tsc | 40bf113: native bun test/lint/fmt/check.',
+      'Typecheck (Cold) uses `bun check --force` on 68614e0 (full check, no incremental cache). Format check failed on f39a639/c342fcf due to pre-existing Prettier drift.',
   });
   writeFileSync(join(OUT_DIR, 'tooling-times.svg'), toolingSvg, 'utf8');
 
-  // 2. Startup, Memory & Docker Image Size
+  // 2. Startup, Memory (MiB, sampled during load), and Docker Image Size (linux/amd64)
   const peakNode = Math.max(
-    ...n.runtimeMetrics.loginLoad.map((r) => r.appRssMb)
+    ...n.runtimeMetrics.loginLoad.map((r) => r.peakAppRssMib)
   );
   const peakBs = Math.max(
-    ...bs.runtimeMetrics.loginLoad.map((r) => r.appRssMb)
+    ...bs.runtimeMetrics.loginLoad.map((r) => r.peakAppRssMib)
   );
   const peakBp = Math.max(
-    ...bp.runtimeMetrics.loginLoad.map((r) => r.appRssMb)
+    ...bp.runtimeMetrics.loginLoad.map((r) => r.peakAppRssMib)
   );
 
   const runtimeSvg = renderGroupedHorizontalBarChart({
-    title: 'Startup, App Memory (RSS), and Docker Image Size (Lower is Better)',
-    subtitle: `Standalone production server on same host — ${hw}`,
-    unit: '',
+    title:
+      'Startup, App Memory (MiB RSS), and Docker Image Size (Lower is Better)',
+    subtitle: `Standalone production server — ${hw}`,
     series: series3,
     categories: [
       {
@@ -391,33 +422,45 @@ function main() {
           bs.runtimeMetrics.startupMs,
           bp.runtimeMetrics.startupMs,
         ],
-        formatter: (v) => `${v} ms`,
+        labels: [
+          `${n.runtimeMetrics.startupMs} ms`,
+          `${bs.runtimeMetrics.startupMs} ms`,
+          `${bp.runtimeMetrics.startupMs} ms`,
+        ],
       },
       {
         name: 'Idle App RSS',
         values: [
-          n.runtimeMetrics.idleAppRssMb,
-          bs.runtimeMetrics.idleAppRssMb,
-          bp.runtimeMetrics.idleAppRssMb,
+          n.runtimeMetrics.idleAppRssMib,
+          bs.runtimeMetrics.idleAppRssMib,
+          bp.runtimeMetrics.idleAppRssMib,
         ],
-        formatter: (v) => `${v} MB`,
+        labels: [
+          `${n.runtimeMetrics.idleAppRssMib} MiB`,
+          `${bs.runtimeMetrics.idleAppRssMib} MiB`,
+          `${bp.runtimeMetrics.idleAppRssMib} MiB`,
+        ],
       },
       {
-        name: 'Load App RSS (Peak)',
+        name: 'Peak Load App RSS',
         values: [peakNode, peakBs, peakBp],
-        formatter: (v) => `${v} MB`,
+        labels: [`${peakNode} MiB`, `${peakBs} MiB`, `${peakBp} MiB`],
       },
       {
-        name: 'Docker Image Size',
+        name: 'Docker Image (amd64)',
         values: [
-          n.docker.imageSizeMb,
-          bs.docker.imageSizeMb,
-          bp.docker.imageSizeMb,
+          n.docker.imageSizeMib,
+          bs.docker.imageSizeMib,
+          bp.docker.imageSizeMib,
         ],
-        formatter: (v) => `${v} MB`,
+        labels: [
+          `${n.docker.imageSizeMib} MiB`,
+          `${bs.docker.imageSizeMib} MiB`,
+          `${bp.docker.imageSizeMib} MiB`,
+        ],
       },
     ],
-    footer: `Note: Bun+PG17 idle whole-stack (app + pgvector/pgvector:pg17) = ${bp.runtimeMetrics.idleWholeStackMb ?? 'n/a'} MB (PG17 idle ${bp.runtimeMetrics.idlePgMemMb ?? 'n/a'} MB). Supabase commits use local mock backend.`,
+    footer: `Peak Load RSS sampled every 200ms during active load. Bun+Real PG17 idle whole-stack = ${bp.runtimeMetrics.idleWholeStackMib ?? 'n/a'} MiB (PG17 idle ${bp.runtimeMetrics.idlePgMemMib ?? 'n/a'} MiB).`,
   });
   writeFileSync(
     join(OUT_DIR, 'runtime-memory-startup.svg'),
@@ -425,45 +468,47 @@ function main() {
     'utf8'
   );
 
-  // 3. HTTP Throughput (/login SSR) across 1/10/50/100 concurrent users
+  // 3. HTTP Throughput (/login SSR) across 1/10/50/100 concurrent clients
   const httpSvg = renderLineScalingChart({
-    title: 'SSR Throughput on GET /login Across Concurrency (Higher is Better)',
-    subtitle: `4-second bounded windows per level after warmup — ${hw}`,
-    xLabels: ['1 user', '10 users', '50 users', '100 users'],
+    title:
+      'SSR Throughput on GET /login by Concurrent Clients (Higher is Better)',
+    subtitle: `Closed-loop request workers (4s windows after warmup, 0% errors) — ${hw}`,
+    xLabels: ['1 client', '10 clients', '50 clients', '100 clients'],
     leftTitle: 'Requests / sec (req/s)',
     leftSeries: [
       {
-        name: 'Node + Supabase (f39a639)',
+        name: 'Node + Mock Supabase (f39a639)',
         color: COLORS.node,
         values: n.runtimeMetrics.loginLoad.map((r) => r.rps),
         suffix: '',
       },
       {
-        name: 'Bun + Supabase (e9f5cfa)',
+        name: 'Bun + Mock Supabase (c342fcf)',
         color: COLORS.bunSupa,
         values: bs.runtimeMetrics.loginLoad.map((r) => r.rps),
         suffix: '',
       },
       {
-        name: 'Bun + PostgreSQL 17 (40bf113)',
+        name: 'Bun + Real PG17 (68614e0)',
         color: COLORS.bunPg,
         values: bp.runtimeMetrics.loginLoad.map((r) => r.rps),
         suffix: '',
       },
     ],
     footer:
-      'All three render /login with production Next.js standalone builds. Error rate was 0% across measured levels unless noted in results.json.',
+      'All three render /login with production Next.js standalone builds over loopback. Supabase targets use a local HTTP mock backend.',
   });
   writeFileSync(join(OUT_DIR, 'http-throughput-login.svg'), httpSvg, 'utf8');
 
-  // 4. SSE Realtime Scaling on Bun + PostgreSQL 17
+  // 4. SSE Realtime Scaling on Bun + Real PostgreSQL 17
   if (data.realtimeSseBunPg17.length > 0) {
     const sseSvg = renderLineScalingChart({
       title:
-        'SSE Realtime Delivery Latency (PostgreSQL LISTEN/NOTIFY on Bun + PG17)',
-      subtitle: `End-to-end DB INSERT to connected SSE subscribers (5 events x N users) — ${hw}`,
+        'SSE Realtime Delivery Latency (PostgreSQL LISTEN/NOTIFY on Bun + Real PG17)',
+      subtitle: `End-to-end DB INSERT to N concurrent SSE subscribers (5 events x N subscribers) — ${hw}`,
       xLabels: data.realtimeSseBunPg17.map(
-        (r) => `${r.users} ${r.users === 1 ? 'user' : 'users'}`
+        (r) =>
+          `${r.subscribers} ${r.subscribers === 1 ? 'subscriber' : 'subscribers'}`
       ),
       leftTitle: 'Latency (ms)',
       leftSeries: [
@@ -487,7 +532,7 @@ function main() {
         },
       ],
       footer:
-        'Measured end-to-end on live disposable PostgreSQL 17 (no external Realtime service). Delivery rate and RSS reported in benchmarks/results.json.',
+        'Measured end-to-end on live disposable PostgreSQL 17 (no external Realtime service). Delivery rate and during-load RSS/CPU in benchmarks/results.json.',
     });
     writeFileSync(join(OUT_DIR, 'realtime-sse-scaling.svg'), sseSvg, 'utf8');
   }
