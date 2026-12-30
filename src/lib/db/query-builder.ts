@@ -40,9 +40,9 @@ function pgCastFor(type: ColumnType): string {
     case "date":
       return "::date";
     case "jsonb":
-      return "::jsonb";
+      return "::text::jsonb";
     case "json":
-      return "::json";
+      return "::text::json";
     case "_text":
       return "::text[]";
     case "_uuid":
@@ -980,7 +980,8 @@ export async function executeRpcSpec(
             ? rawValue.toISOString()
             : rawValue;
       params.push(serialized);
-      argParts.push(`${qIdent(paramName)} => $${params.length}::${pgType}`);
+      const pgCast = pgType === "jsonb" ? "text::jsonb" : pgType === "json" ? "text::json" : pgType;
+      argParts.push(`${qIdent(paramName)} => $${params.length}::${pgCast}`);
     }
 
     const callSql = `public.${qIdent(spec.fn)}(${argParts.join(", ")})`;

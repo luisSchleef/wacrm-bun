@@ -210,7 +210,7 @@ export async function signUpUser(params: {
     // (migration 017), atomically provisioning `accounts` and `profiles`.
     const rows = (await sql.unsafe(
       `INSERT INTO auth.users (email, encrypted_password, email_confirmed_at, raw_user_meta_data)
-       VALUES ($1, $2, $3::timestamptz, $4::jsonb)
+       VALUES ($1, $2, $3::timestamptz, $4::text::jsonb)
        RETURNING id, email, encrypted_password, email_confirmed_at,
                  raw_user_meta_data, raw_app_meta_data, created_at, updated_at`,
       [
@@ -401,7 +401,7 @@ export async function updateAuthUser(
     if (attrs.data !== undefined) {
       params.push(JSON.stringify(attrs.data));
       sets.push(
-        `raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || $${params.length}::jsonb`,
+        `raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || $${params.length}::text::jsonb`,
       );
     }
 

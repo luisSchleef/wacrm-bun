@@ -1,10 +1,22 @@
 import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { SESSION_COOKIE_NAME } from "@/lib/auth/cookie-token";
+import { verifySession } from "@/lib/auth/session-store";
 import { getRealtimeHub } from "@/lib/realtime/hub";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const cookieStore = await cookies();
+  const session = await verifySession(
+    cookieStore.get(SESSION_COOKIE_NAME)?.value,
+  );
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   let ctx;
   try {
     ctx = await getCurrentAccount();
@@ -12,14 +24,22 @@ export async function GET(request: Request) {
     return toErrorResponse(err);
   }
 
+  if (ctx.userId !== session.user.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const encoder = new TextEncoder();
   const subId = randomUUID();
+  const hub = getRealtimeHub();
   let unsubscribe: (() => void) | null = null;
   let keepalive: ReturnType<typeof setInterval> | null = null;
+  let closed = false;
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
-      const cleanup = () => {
+      const closeStream = () => {
+        if (closed) return;
+        closed = true;
         if (keepalive) {
           clearInterval(keepalive);
           keepalive = null;
@@ -28,21 +48,28 @@ export async function GET(request: Request) {
           unsubscribe();
           unsubscribe = null;
         }
+        try {
+          controller.close();
+        } catch {
+          // already closed
+        }
       };
 
       const safeEnqueue = (text: string) => {
+        if (closed) return;
         try {
           controller.enqueue(encoder.encode(text));
         } catch {
-          cleanup();
+          closeStream();
         }
       };
 
       // Initial comment so the browser EventSource opens immediately.
       safeEnqueue(": connected\n\n");
 
-      unsubscribe = getRealtimeHub().subscribe({
+      unsubscribe = hub.subscribe({
         id: subId,
+        sessionId: session.sessionId,
         accountId: ctx.accountId,
         userId: ctx.userId,
         send(evt) {
@@ -55,28 +82,35 @@ export async function GET(request: Request) {
           };
           safeEnqueue(`data: ${JSON.stringify(payload)}\n\n`);
         },
+        close: closeStream,
       });
 
       keepalive = setInterval(() => {
-        safeEnqueue(": keepalive\n\n");
+        if (closed) return;
+        hub
+          .verifySubscriber(subId)
+          .then((ok) => {
+            if (ok && !closed) {
+              safeEnqueue(": keepalive\n\n");
+            }
+          })
+          .catch(() => {
+            closeStream();
+          });
       }, 25_000);
 
-      request.signal.addEventListener(
-        "abort",
-        () => {
-          cleanup();
-          try {
-            controller.close();
-          } catch {
-            // already closed
-          }
-        },
-        { once: true },
-      );
+      request.signal.addEventListener("abort", closeStream, { once: true });
     },
     cancel() {
-      if (keepalive) clearInterval(keepalive);
-      if (unsubscribe) unsubscribe();
+      closed = true;
+      if (keepalive) {
+        clearInterval(keepalive);
+        keepalive = null;
+      }
+      if (unsubscribe) {
+        unsubscribe();
+        unsubscribe = null;
+      }
     },
   });
 

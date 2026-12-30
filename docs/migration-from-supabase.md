@@ -14,8 +14,8 @@ autonomous Bun 1.5 + PostgreSQL 17 (`pgvector`) stack while preserving:
 - All private media objects (`avatars`, `flow-media`, `chat-media`).
 
 The migration tool is **strictly read-only** against the source Supabase
-database and Storage API; your original Supabase instance remains intact
-for verification and rollback.
+database and Storage source; your original Supabase instance remains
+intact during migration and verification.
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ for verification and rollback.
    Docker volume.
 2. Keep the same `ENCRYPTION_KEY` (and `ENCRYPTION_KEYS` if rotated) and
    `META_APP_SECRET` in the target environment. Generate a new 32-byte
-   `AUTH_SECRET`:
+   `AUTH_SECRET` and store secrets in a `chmod 600` env file outside Git:
    ```bash
    bun -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
@@ -47,10 +47,18 @@ DATABASE_URL="postgres://postgres:<pass>@<target-host>:5432/wacrm" \
 Confirm the printed row counts and media object count match your source
 deployment.
 
-## Step 3 — Run the data + media import
+## Step 3 — Pause writes on the source instance and run the import
 
-Pause writes to the old instance (or schedule a brief cutover window) so
-no new messages land in the source database during copy:
+**Pause all writes on the source deployment** (put the old app in
+maintenance mode / stop inbound webhook processing and cron triggers)
+before running Step 3. Running the import against an actively changing
+source database can produce missing/mismatched rows during verification.
+
+Provide a media source using either:
+- `SOURCE_SUPABASE_URL` + `SOURCE_SUPABASE_SERVICE_ROLE_KEY` (downloads
+  private buckets from Supabase Storage API), OR
+- `SOURCE_STORAGE_DIR` (copies files directly from a local/mounted
+  `<bucket>/<path>` directory).
 
 ```bash
 SOURCE_DATABASE_URL="postgres://postgres:<src-pass>@<src-host>:5432/postgres" \
@@ -61,16 +69,39 @@ SOURCE_SUPABASE_SERVICE_ROLE_KEY="<source-service-role-key>" \
   bun run db:import-supabase
 ```
 
-The script copies `auth.users` and all 37 `public.*` tables in a single
-transaction (`session_replication_role = replica` so original UUIDs are
-preserved without re-running `handle_new_user`), downloads private media
-objects into `STORAGE_DIR`, and prints a per-table parity report.
+### Integrity guarantees, retries, and media exclusion
+
+- **Atomic transaction & conflict detection**: All `auth.users` and
+  `public.*` tables are copied inside one transaction with
+  `session_replication_role = replica` so original UUIDs are preserved.
+  Every `INSERT ... ON CONFLICT DO NOTHING RETURNING 1` is checked:
+  - Newly inserted rows are counted under `inserted`.
+  - Existing rows with the **exact same primary key and canonical row
+    digest** are counted under `unchanged`, making retries after a
+    transient error safe and idempotent.
+  - Any conflict where the target row differs (or another row occupies a
+    unique constraint) **aborts and rolls back the entire transaction**
+    with a non-zero exit code.
+- **Strict key + row-digest + file verification**: After copying, the
+  script verifies exact parity for `auth.users` and all 37 `public.*`
+  tables (`missing=0`, `extra=0`, `mismatched=0` by primary key and
+  canonical row digest) plus SHA-256 checksums for every media object.
+- **Fail-closed media handling**: If `storage.objects` contains media
+  files and no media source is configured, or if any object fails to
+  download/write/verify, the script exits **non-zero** (`1`). Pass
+  `--skip-storage` **only** when you intentionally exclude media files
+  from a database-only run.
 
 ## Step 4 — Verify parity and smoke test
 
-1. Re-run parity verification independently:
+1. Re-run parity verification independently (exits `0` only on exact
+   key, row-digest, and storage checksum parity):
    ```bash
-   SOURCE_DATABASE_URL="..." DATABASE_URL="..." \
+   SOURCE_DATABASE_URL="..." \
+   DATABASE_URL="..." \
+   STORAGE_DIR="/path/to/storage" \
+   SOURCE_SUPABASE_URL="..." \
+   SOURCE_SUPABASE_SERVICE_ROLE_KEY="..." \
      bun run db:import-supabase -- --verify
    ```
 2. Start the new Bun + PostgreSQL instance on a staging port and verify:
@@ -81,12 +112,18 @@ objects into `STORAGE_DIR`, and prints a per-table parity report.
    - `bun run secrets:reencrypt -- --dry-run` exits `0` with `failed 0`,
      confirming all encrypted WhatsApp/AI/webhook secrets decrypt cleanly.
 
-## Cutover & Rollback
+## Cutover & Rollback Limits
 
 - **Cutover**: Point your reverse proxy / DNS / Meta webhook URL to the
   new Bun + PostgreSQL deployment. Keep the original Supabase instance
-  stopped or read-only as a warm standby until post-cutover checks pass.
-- **Rollback**: Because the import never mutates the source Supabase
-  database, volumes, or credentials, rolling back simply routes traffic
-  back to the previous deployment (e.g. branch `feat/bun-runtime`) and
-  re-enables the previous service.
+  stopped (or read-only) as a warm fallback during initial soak testing.
+- **Rollback before traffic cutover**: Because the import never mutates
+  the source Supabase database, volumes, or credentials, aborting before
+  switching traffic leaves Supabase completely unchanged.
+- **Rollback limits after traffic cutover**: Once live users, Meta
+  webhooks, or automations write new messages, contacts, deals, or files
+  to the new Bun + PostgreSQL deployment, those **post-cutover writes
+  are NOT automatically replicated back to Supabase**. Rolling back to
+  Supabase after cutover will lose data created after cutover unless you
+  first pause traffic and export/back up the new PostgreSQL database and
+  `STORAGE_DIR` for manual reconciliation.
