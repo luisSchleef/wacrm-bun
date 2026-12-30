@@ -269,7 +269,8 @@ async function main(): Promise<number> {
   assertSafeDistDir(esDistDir);
 
   let createdTempRoot = false;
-  let startedContainer = false;
+  let containerOwned = false;
+  let dockerStartPromise: Promise<void> | null = null;
   let fakeServer: FakeExternalServer | null = null;
   let interruptedSignal: NodeJS.Signals | null = null;
   let cleanupError: Error | null = null;
@@ -281,7 +282,10 @@ async function main(): Promise<number> {
     options: {
       cwd: string;
       env: NodeJS.ProcessEnv;
-      stdio?: 'inherit' | ['ignore', 'ignore', 'inherit'];
+      stdio?:
+        | 'inherit'
+        | ['ignore', 'ignore', 'inherit']
+        | ['ignore', 'ignore', 'pipe'];
     }
   ): ChildProcess => {
     const [bin, ...args] = cmd;
@@ -318,12 +322,33 @@ async function main(): Promise<number> {
     }
   };
 
+  const runTrackedCapture = async (
+    cmd: string[],
+    env: NodeJS.ProcessEnv
+  ): Promise<{ code: number; stderr: string }> => {
+    const child = spawnTracked(cmd, {
+      cwd: CWD,
+      env,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    let stderr = '';
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString('utf8');
+    });
+    const code = await waitForExit(child);
+    return { code, stderr };
+  };
+
   const cleanup = (): Promise<void> => {
     if (cleanupPromise) return cleanupPromise;
     cleanupPromise = (async () => {
-      // 1. Stop and await every active child process (build, migrate, servers, Playwright)
+      // 1. Stop and await every active child process (including any in-flight docker run,
+      //    workspace install, build, migrate, servers, or Playwright)
       const children = Array.from(activeChildren);
       await Promise.all(children.map((child) => stopProcess(child)));
+      if (dockerStartPromise) {
+        await dockerStartPromise.catch(() => {});
+      }
 
       // 2. Stop local fake external services server
       if (fakeServer) {
@@ -331,8 +356,9 @@ async function main(): Promise<number> {
         fakeServer = null;
       }
 
-      // 3. Remove disposable PostgreSQL container and surface real Docker errors
-      if (startedContainer) {
+      // 3. Remove our uniquely named disposable PostgreSQL container (if creation was
+      //    attempted) and surface real Docker errors
+      if (containerOwned) {
         const rmRes = await runCapture([
           'docker',
           'rm',
@@ -346,7 +372,7 @@ async function main(): Promise<number> {
           console.error(`[e2e] ERROR: ${msg}`);
           cleanupError = new Error(msg);
         }
-        startedContainer = false;
+        containerOwned = false;
       }
 
       // 4. Remove disposable temp root (workspace copy, isolated builds, temp storage)
@@ -404,34 +430,54 @@ async function main(): Promise<number> {
 
     // 1. Start disposable PostgreSQL 17 + pgvector (unless CI provided E2E_DATABASE_URL)
     if (!externalDbUrl) {
+      if (interruptedSignal) {
+        throw new Error(
+          `Aborted before container launch (${interruptedSignal})`
+        );
+      }
       console.log(
         `[e2e] Launching disposable ${PG_IMAGE} container ${containerName} on 127.0.0.1:${pgPort}`
       );
-      const dockerRes = await runCapture([
-        'docker',
-        'run',
-        '-d',
-        '--rm',
-        '--name',
-        containerName,
-        '--label',
-        `wacrm.e2e.run=${runId}`,
-        '-p',
-        `127.0.0.1:${pgPort}:5432`,
-        '-e',
-        'POSTGRES_USER=postgres',
-        '-e',
-        `POSTGRES_PASSWORD=${pgPassword}`,
-        '-e',
-        `POSTGRES_DB=${dbName}`,
-        PG_IMAGE,
-      ]);
+      containerOwned = true;
+      let dockerRes: { code: number; stderr: string } = { code: 1, stderr: '' };
+      const startOp = (async () => {
+        dockerRes = await runTrackedCapture(
+          [
+            'docker',
+            'run',
+            '-d',
+            '--rm',
+            '--name',
+            containerName,
+            '--label',
+            `wacrm.e2e.run=${runId}`,
+            '-p',
+            `127.0.0.1:${pgPort}:5432`,
+            '-e',
+            'POSTGRES_USER=postgres',
+            '-e',
+            `POSTGRES_PASSWORD=${pgPassword}`,
+            '-e',
+            `POSTGRES_DB=${dbName}`,
+            PG_IMAGE,
+          ],
+          baseEnv
+        );
+      })();
+      dockerStartPromise = startOp;
+      try {
+        await startOp;
+      } finally {
+        dockerStartPromise = null;
+      }
+      if (interruptedSignal) {
+        throw new Error(`Container launch interrupted by ${interruptedSignal}`);
+      }
       if (dockerRes.code !== 0) {
         throw new Error(
           `Failed to start disposable PostgreSQL container: ${dockerRes.stderr.trim()}`
         );
       }
-      startedContainer = true;
     }
 
     await waitForPostgres(
@@ -571,11 +617,14 @@ async function main(): Promise<number> {
     const pwCode = await waitForExit(pwProc);
     return pwCode;
   } finally {
-    process.off('SIGINT', onSignal);
-    process.off('SIGTERM', onSignal);
-    console.log('[e2e] Cleaning up isolated E2E resources...');
-    await cleanup();
-    console.log('[e2e] Cleanup complete.');
+    try {
+      console.log('[e2e] Cleaning up isolated E2E resources...');
+      await cleanup();
+      console.log('[e2e] Cleanup complete.');
+    } finally {
+      process.off('SIGINT', onSignal);
+      process.off('SIGTERM', onSignal);
+    }
     if (cleanupError) {
       throw cleanupError;
     }
