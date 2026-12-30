@@ -26,7 +26,7 @@ env:
 jobs:
   verify:
     name: Pre-release verification
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -59,7 +59,7 @@ jobs:
   publish:
     name: Build & publish multi-arch image (amd64 + arm64)
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
       packages: write

@@ -45,6 +45,20 @@ bun run dev
 4. Update documentation (`README.md`, `README.es.md`, `docs/*.md`) when user-facing behavior or env vars change.
 5. Never commit secrets, `.env.local`, or real customer data.
 
+## CI Runners
+
+Workflows under `.github/workflows/` default to GitHub-hosted `ubuntu-latest`
+runners so forks work with zero extra setup. Maintainers can optionally set the
+repository variable `CI_RUNNER` (for example `CI_RUNNER=instabox-medium` when
+using [InstaBox CI](https://instabox.sh/docs/use-cases/ci) on the Free plan):
+
+- Only trusted events (`push`, `workflow_dispatch`, and same-repo pull requests)
+  use `vars.CI_RUNNER`. Untrusted pull requests from external forks always stay
+  on `ubuntu-latest`.
+- Jobs in `ci.yml` (`check` → `docker` → `e2e`) and `release.yml` (`verify` →
+  `publish`) run sequentially to fail fast and fit within single-box Free plan
+  concurrency limits.
+
 ## Security Issues
 
 **Do not open public issues for security vulnerabilities.** Follow the private
