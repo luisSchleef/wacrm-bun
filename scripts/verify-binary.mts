@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { sleep } from 'bun';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -103,7 +104,7 @@ try {
       dbName,
     ]);
     if (ready.status === 0) break;
-    await Bun.sleep(250);
+    await sleep(250);
   }
 
   // Run the binary with PATH=/nonexistent so it cannot rely on external bun or node.
@@ -154,7 +155,7 @@ try {
     } catch {
       // retry
     }
-    await Bun.sleep(100);
+    await sleep(100);
   }
   assert.equal(ready, true, 'Binary server failed to become healthy');
 

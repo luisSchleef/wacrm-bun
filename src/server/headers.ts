@@ -58,7 +58,11 @@ export function applySecurityAndCacheHeaders(
 ): Response {
   const headers = new Headers(response.headers);
 
-  if (!headers.has('Cache-Control')) {
+  if (pathname.startsWith('/api/') && pathname !== '/api/realtime') {
+    // Enforce no-store on every API response (including private media
+    // streams), matching the prior next.config.ts /api/:path* header rule.
+    headers.set('Cache-Control', 'no-store');
+  } else if (!headers.has('Cache-Control')) {
     headers.set('Cache-Control', defaultCacheControl(pathname));
   }
 

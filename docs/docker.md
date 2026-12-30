@@ -1,12 +1,12 @@
 # Running WACRM Bun with Docker
 
 WACRM Bun ships a multi-stage `Dockerfile` based on `oven/bun:1.5.0-alpine`
-(Next.js standalone output served directly by Bun as a non-root `nextjs` user)
+(native `Bun.serve` HTTP server + bundled React 19 SPA running as a non-root `wacrm` user)
 and a self-contained `docker-compose.yml` with two services:
 
 - **`postgres`** (`pgvector/pgvector:pg17`) with a persistent `pgdata` volume,
   internal-only networking (not exposed to host ports by default), and healthcheck.
-- **`app`** (Bun 1.5 + Next.js 16 standalone) with a persistent `storage` volume
+- **`app`** (native Bun 1.5 `Bun.serve` + React 19 SPA) with a persistent `storage` volume
   at `/app/data/storage`, `no-new-privileges`, read-only `/tmp` tmpfs, and
   automatic SQL migrations (`bun scripts/db-migrate.mts`) before starting `server.js`.
 
@@ -90,9 +90,9 @@ docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --env-file .env.
 
 ## Build-Time vs Runtime Variables
 
-- `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`) are
-  inlined into the client bundle at build time (`docker-compose.yml` build args).
-  Rebuild after changing them.
+- `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`) can
+  be set at build time (`docker-compose.yml` build args) or overridden at runtime
+  in the server environment without rebuilding the image.
 - All server secrets (`DATABASE_URL`, `AUTH_SECRET`, `ENCRYPTION_KEY`,
   `META_APP_SECRET`, `AUTOMATION_CRON_SECRET`, `STORAGE_DIR`) are read at
   runtime and are never baked into the image.

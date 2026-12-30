@@ -46,7 +46,7 @@ describe('server/headers', () => {
         },
       })
     );
-    expect(mediaRes.headers.get('cache-control')).toBe('private, max-age=120');
+    expect(mediaRes.headers.get('cache-control')).toBe('no-store');
     expect(mediaRes.headers.get('referrer-policy')).toBe('no-referrer');
   });
 

@@ -1,6 +1,6 @@
 # End-to-End Testing (Playwright Chromium)
 
-WACRM ships an isolated Playwright Chromium E2E suite that exercises the real Next.js + Bun backend, real SQL migrations on PostgreSQL 17 with `pgvector`, private local file storage, and live SSE streams.
+WACRM ships an isolated Playwright Chromium E2E suite that exercises the real native `Bun.serve` + React 19 SPA backend, real SQL migrations on PostgreSQL 17 with `pgvector`, private local file storage, and live SSE streams.
 
 ## Prerequisites
 
@@ -18,6 +18,13 @@ bun run test:e2e:install
 bun run test:e2e
 ```
 
+To run the exact same Playwright suite against the compiled single-file executable (`build/wacrm`):
+
+```bash
+bun run build:binary
+E2E_BINARY_PATH=build/wacrm bun run test:e2e
+```
+
 Pass extra Playwright CLI flags directly through the script, for example:
 
 ```bash
@@ -31,7 +38,7 @@ bun run test:e2e --grep "SSE"
 
 - **Database**: Launches a disposable `pgvector/pgvector:pg17` container on an ephemeral loopback port with a `wacrm_e2e_*` database name and applies all migrations via `scripts/db-migrate.mts`. In CI, `E2E_DATABASE_URL` may point to a loopback `wacrm_e2e_*` service container. Non-loopback hosts or non-`wacrm_e2e_*` databases are rejected before any temp directory, container, or connection is created.
 - **Environment & Secrets**: Runs with `--no-env-file` inside a disposable temporary workspace copy that excludes `.env*` files, and sets fresh per-run random test secrets (`AUTH_SECRET`, `ENCRYPTION_KEY`, `META_APP_SECRET`, `AUTOMATION_CRON_SECRET`), preventing `.env.local` leakage.
-- **Workspace, Build & Ports**: Copies app sources and `bun.lock` into a temp workspace under the OS temp directory (`wacrm-e2e-*`), installs dependencies into that isolated workspace via `bun install --frozen-lockfile --ignore-scripts`, builds into isolated `.next-e2e-*` directories inside the temp workspace (never mutating repo `tsconfig.json`, `next-env.d.ts`, or `.next`), and serves on ephemeral loopback ports (never port `3000`). A secondary server instance serves `NEXT_PUBLIC_APP_LOCALE=es` for locale verification.
+- **Workspace, Build & Ports**: Copies app sources and `bun.lock` into a temp workspace under the OS temp directory (`wacrm-e2e-*`), installs dependencies into that isolated workspace via `bun install --frozen-lockfile --ignore-scripts`, builds the React SPA into `dist/client/` inside the temp workspace (or uses `E2E_BINARY_PATH` when testing the compiled binary), and serves on ephemeral loopback ports (never port `3000`). A secondary server instance serves `NEXT_PUBLIC_APP_LOCALE=es` for locale verification.
 - **Storage**: Uses a temporary directory under the OS temp folder (`wacrm-e2e-*`), never `./data`.
 - **External Services**: Only external HTTP dependencies are simulated on a local loopback server (`e2e/support/fake-external-server.ts`):
   - Meta Graph API (`META_API_BASE_URL=http://127.0.0.1:<port>` — restricted strictly to local loopback `http:` origins; arbitrary remote `https:` destinations are rejected and fall back to `https://graph.facebook.com`)

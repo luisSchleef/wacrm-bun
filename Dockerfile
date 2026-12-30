@@ -27,7 +27,8 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_APP_LOCALE=$NEXT_PUBLIC_APP_LOCALE
 
 RUN bun --no-env-file run build \
-    && bun --no-env-file build src/server/index.ts --target=bun --outdir dist/server
+    && bun --no-env-file build src/server/index.ts --target=bun --outdir dist/server \
+    && bun --no-env-file build scripts/db-migrate.mts --target=bun --outdir dist/server
 
 # ---------------------------------------------------------------
 # Stage 3 — minimal runtime (native Bun.serve + static SPA assets)
@@ -44,11 +45,11 @@ RUN addgroup -S wacrm && adduser -S wacrm -G wacrm \
     && chown -R wacrm:wacrm /app/data
 
 COPY --from=builder --chown=wacrm:wacrm /app/dist/server/index.js ./server.js
+COPY --from=builder --chown=wacrm:wacrm /app/dist/server/db-migrate.js ./db-migrate.js
 COPY --from=builder --chown=wacrm:wacrm /app/dist/client ./dist/client
 COPY --from=builder --chown=wacrm:wacrm /app/public ./public
 COPY --from=builder --chown=wacrm:wacrm /app/db/migrations ./db/migrations
-COPY --from=builder --chown=wacrm:wacrm /app/scripts/db-migrate.mts ./scripts/db-migrate.mts
 
 USER wacrm
 EXPOSE 3000
-CMD ["sh", "-c", "bun scripts/db-migrate.mts && exec bun server.js"]
+CMD ["sh", "-c", "bun db-migrate.js && exec bun server.js"]

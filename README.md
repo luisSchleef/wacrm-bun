@@ -9,14 +9,14 @@
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-10b981.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Bun-1.5%2B-f9f1e1?logo=bun&logoColor=000" alt="Bun 1.5+" />
-  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=000" alt="React 19" />
   <img src="https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-336791?logo=postgresql&logoColor=white" alt="PostgreSQL 17 + pgvector" />
   <img src="https://img.shields.io/badge/Supabase-Not%20Required-10b981" alt="No Supabase Required" />
 </p>
 
 # WACRM Bun
 
-**Self-hosted, MIT-licensed WhatsApp Business CRM powered by Bun 1.5, Next.js 16, and standalone PostgreSQL 17 (`pgvector`).**
+**Self-hosted, MIT-licensed WhatsApp Business CRM powered by native Bun 1.5 (`Bun.serve` + `Bun.SQL`), React 19, and standalone PostgreSQL 17 (`pgvector`).**
 
 WACRM Bun is a standalone Bun + PostgreSQL 17 edition of [ArnasDon/wacrm](https://github.com/ArnasDon/wacrm). It removes the Supabase platform dependency (no GoTrue, PostgREST, Kong, Supabase Realtime, or Supabase Storage required) and replaces it with native `Bun.SQL`, HTTP-only signed sessions, PostgreSQL `LISTEN/NOTIFY` SSE realtime, local private media storage, and native Bun tooling (`bun test`, `bun lint`, `bun fmt`, `bun check`).
 
@@ -138,6 +138,19 @@ bun run dev
 
 `bun run setup` generates missing secrets in `.env.local` (idempotent, `chmod 600`) and applies `db/migrations/*.sql` if PostgreSQL is reachable.
 
+### Option C: Single Native Executable (No Bun or Node Required at Runtime)
+
+Compile a self-contained native binary with embedded SPA assets and all 75 SQL migrations (no temporary extraction directory required):
+
+```bash
+bun run build:binary
+bun run test:binary
+
+# Run migrations and start the server against an external PostgreSQL 17 (pgvector) database
+DATABASE_URL="postgres://..." ./build/wacrm migrate
+DATABASE_URL="postgres://..." AUTH_SECRET="..." ENCRYPTION_KEY="..." STORAGE_DIR="./data/storage" PORT=3000 ./build/wacrm serve
+```
+
 ---
 
 ## Architecture
@@ -146,7 +159,8 @@ bun run dev
 Browser / Agents
    │  HTTPS + HTTP-only Session Cookie + SSE (/api/realtime)
    ▼
-Next.js 16 (App Router) on Bun 1.5 Standalone Server
+Native Bun 1.5 Server (Bun.serve + React 19 SPA)
+   ├── Proxy Gate & Security Headers (signed cookies, CSP, HSTS, Cache-Control)
    ├── Auth & Sessions (Argon2id + PostgreSQL sessions)
    ├── Data Layer (Bun.SQL + PostgreSQL RLS + SQL RPCs)
    ├── Realtime Hub (PostgreSQL LISTEN/NOTIFY → SSE fan-out)
@@ -194,8 +208,10 @@ Full step-by-step guide, verification queries, and rollback instructions: [`docs
 
 | Command                           | Description                                                                                 |
 | --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `bun run dev`                     | Start Next.js 16 dev server on Bun                                                          |
-| `bun run build`                   | Production build (`next build`)                                                             |
+| `bun run dev`                     | Start native Bun.serve dev server with client rebuild watcher                               |
+| `bun run build`                   | Build production React 19 SPA + Tailwind v4 CSS (`dist/client/`)                            |
+| `bun run build:binary`            | Compile single native executable (`build/wacrm`) with embedded assets and migrations        |
+| `bun run test:binary`             | Verify compiled binary (`migrate` x2, `serve` with `PATH=/nonexistent`, zero extraction)    |
 | `bun run test`                    | Run unit/integration tests with native `bun test`                                           |
 | `bun run test:e2e`                | Run isolated Playwright Chromium E2E suite ([`docs/e2e-testing.md`](./docs/e2e-testing.md)) |
 | `bun run lint`                    | Native `bun lint` (zero warnings enforced)                                                  |

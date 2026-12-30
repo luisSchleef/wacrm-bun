@@ -9,14 +9,14 @@
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-10b981.svg" alt="Licencia: MIT" /></a>
   <img src="https://img.shields.io/badge/Bun-1.5%2B-f9f1e1?logo=bun&logoColor=000" alt="Bun 1.5+" />
-  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=000" alt="React 19" />
   <img src="https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-336791?logo=postgresql&logoColor=white" alt="PostgreSQL 17 + pgvector" />
   <img src="https://img.shields.io/badge/Supabase-No%20requerido-10b981" alt="Sin Supabase" />
 </p>
 
 # WACRM Bun
 
-**CRM autoalojado de código abierto (licencia MIT) para WhatsApp Business API, impulsado por Bun 1.5, Next.js 16 y PostgreSQL 17 (`pgvector`) independiente.**
+**CRM autoalojado de código abierto (licencia MIT) para WhatsApp Business API, impulsado por Bun 1.5 nativo (`Bun.serve` + `Bun.SQL`), React 19 y PostgreSQL 17 (`pgvector`) independiente.**
 
 WACRM Bun es la edición independiente con Bun + PostgreSQL 17 de [ArnasDon/wacrm](https://github.com/ArnasDon/wacrm). Elimina por completo la dependencia de Supabase (sin GoTrue, PostgREST, Kong, Supabase Realtime ni Supabase Storage) y la reemplaza por `Bun.SQL` nativo, sesiones firmadas HTTP-only, tiempo real vía PostgreSQL `LISTEN/NOTIFY` + SSE, almacenamiento privado local en disco y herramientas nativas de Bun (`bun test`, `bun lint`, `bun fmt`, `bun check`).
 
@@ -138,6 +138,19 @@ bun run dev
 
 `bun run setup` genera secretos faltantes en `.env.local` (idempotente, `chmod 600`) y aplica `db/migrations/*.sql` si PostgreSQL está disponible.
 
+### Opción C: Ejecutable nativo único (sin Bun ni Node en tiempo de ejecución)
+
+Compila un binario nativo autocontenido con los recursos SPA y las 75 migraciones SQL incrustadas (sin extracción temporal a disco):
+
+```bash
+bun run build:binary
+bun run test:binary
+
+# Ejecutar migraciones e iniciar el servidor contra una base PostgreSQL 17 (pgvector) externa
+DATABASE_URL="postgres://..." ./build/wacrm migrate
+DATABASE_URL="postgres://..." AUTH_SECRET="..." ENCRYPTION_KEY="..." STORAGE_DIR="./data/storage" PORT=3000 ./build/wacrm serve
+```
+
 ---
 
 ## Arquitectura
@@ -146,7 +159,8 @@ bun run dev
 Navegador / Agentes
    │  HTTPS + Cookie de sesión HTTP-only + SSE (/api/realtime)
    ▼
-Next.js 16 (App Router) sobre servidor standalone de Bun 1.5
+Servidor nativo Bun 1.5 (Bun.serve + React 19 SPA)
+   ├── Proxy y cabeceras de seguridad (cookies firmadas, CSP, HSTS, Cache-Control)
    ├── Autenticación y sesiones (Argon2id + sesiones en PostgreSQL)
    ├── Capa de datos (Bun.SQL + RLS en PostgreSQL + RPCs SQL)
    ├── Hub Realtime (PostgreSQL LISTEN/NOTIFY → SSE)
@@ -194,8 +208,10 @@ Guía completa, verificación y rollback en [`docs/migration-from-supabase.md`](
 
 | Comando                           | Descripción                                                                                |
 | --------------------------------- | ------------------------------------------------------------------------------------------ |
-| `bun run dev`                     | Servidor de desarrollo Next.js 16 en Bun                                                   |
-| `bun run build`                   | Compilación de producción (`next build`)                                                   |
+| `bun run dev`                     | Servidor de desarrollo nativo `Bun.serve` con recompilación automática                     |
+| `bun run build`                   | Compilación de producción React 19 SPA + Tailwind v4 CSS (`dist/client/`)                  |
+| `bun run build:binary`            | Compila ejecutable nativo único (`build/wacrm`) con assets y migraciones incrustadas       |
+| `bun run test:binary`             | Verifica el binario compilado (`migrate` x2, `serve` con `PATH=/nonexistent`, sin extraer) |
 | `bun run test`                    | Pruebas unitarias e integración con `bun test` nativo                                      |
 | `bun run test:e2e`                | Suite E2E aislada con Playwright Chromium ([`docs/e2e-testing.md`](./docs/e2e-testing.md)) |
 | `bun run lint`                    | Linter nativo `bun lint` (cero advertencias)                                               |
