@@ -34,6 +34,8 @@
     "dev": "bun --bun next dev",
     "setup": "bun scripts/require-bun.mjs && bun scripts/setup.mts",
     "build": "bun --bun next build",
+    "build:binary": "bash experiments/bun/build.sh",
+    "test:binary": "bash experiments/bun/verify.sh",
     "start": "bun --bun next start",
     "lint": "bun lint --no-script",
     "typecheck": "bun check",

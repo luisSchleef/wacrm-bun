@@ -3,6 +3,8 @@
 .next
 .next-*
 node_modules
+build
+experiments
 docs
 mcp-server
 data
