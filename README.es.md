@@ -67,9 +67,25 @@ WACRM Bun es la edición independiente con Bun + PostgreSQL 17 de [ArnasDon/wacr
 
 ## Benchmarks controlados
 
-Todas las pruebas se ejecutaron desde un clon limpio de rama única en el mismo entorno (Node.js `v26.15.0`, Bun `1.5.0`, Docker `29.10.2`) con datos sintéticos, variables de entorno en lista blanca y recursos locales desechables. Consulta [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md) y [`benchmarks/results.json`](./benchmarks/results.json) para metodología completa, comandos de reproducción y limitaciones.
+### Fase 8: `Bun.serve` nativo y ejecutable único frente a Next.js 16 (`f7e19f8`)
 
-> **Nota de equidad:** Los commits públicos `f39a639` (Node) y `c342fcf` (Bun) se midieron contra un mock HTTP local en memoria de Supabase PostgREST/GoTrue (límite inferior solo de la app, sin la sobrecarga del stack completo de Supabase), mientras que `68614e0` (Bun + PG17 real) corrió de extremo a extremo contra un contenedor real de `pgvector/pgvector:pg17`. La memoria se reporta en MiB muestreados durante la carga activa; el typecheck en frío usa `bun check --force` (621 archivos, sin caché incremental).
+Medido en el mismo entorno (Bun `1.5.0`, contenedor desechable tmpfs `pgvector/pgvector:pg17`) con 0% de errores en todos los objetivos. Metodología completa, limitaciones y datos crudos en [`benchmarks/PHASE8.md`](./benchmarks/PHASE8.md), [`benchmarks/phase8-results.json`](./benchmarks/phase8-results.json) y `bun --no-env-file benchmarks/phase8-bench.mts`.
+
+| Métrica                                       |           Next.js 16 (`f7e19f8`) |                     `Bun.serve` nativo |      Binario compilado (`build/wacrm`) |
+| --------------------------------------------- | -------------------------------: | -------------------------------------: | -------------------------------------: |
+| Tiempo de build                               |           32,311 ms _(incl. TS)_ | 524 ms _(+502 ms `bun check --force`)_ | 550 ms _(+502 ms `bun check --force`)_ |
+| Arranque hasta `/api/health` 200              |                         471.0 ms |                           **119.8 ms** |                           **198.9 ms** |
+| RAM en reposo (RSS)                           |                         89.8 MiB |                           **53.4 MiB** |                           **47.7 MiB** |
+| `POST /api/db/query` (RLS, c=50)              |   799 rps · p50 62.3ms · 217 MiB |    **3,174 rps** · p50 15.5ms · 90 MiB |    **3,180 rps** · p50 15.5ms · 88 MiB |
+| `GET /api/auth/session` (c=50)                | 1,310 rps · p50 37.1ms · 225 MiB |    **10,006 rps** · p50 4.7ms · 85 MiB |    **10,514 rps** · p50 4.5ms · 85 MiB |
+| `GET /api/health` _(sonda cacheada 5s, c=50)_ |           1,570 rps · p50 31.2ms |             **36,257 rps** · p50 1.2ms |             **37,548 rps** · p50 1.2ms |
+| `GET /login` _(SSR vs SPA shell, c=10)_       |             591 rps · p50 16.3ms |             **28,699 rps** · p50 0.3ms |             **31,040 rps** · p50 0.3ms |
+
+> **Limitaciones:** `GET /api/health` cachea la sonda de base de datos durante 5 segundos; `GET /login` compara HTML SSR de Next.js contra un shell SPA renderizado en cliente; `next build` incluye verificación de tipos mientras `bun run build` solo empaqueta recursos (el `bun check --force` en frío se reporta aparte); todos los objetivos comparten CPU local con PG17 desechable.
+
+### Benchmarks históricos (era Next.js 16: `f39a639` / `c342fcf` / `68614e0`)
+
+Los gráficos siguientes conservan la comparativa histórica de la etapa Next.js 16 entre Node + mock de Supabase (`f39a639`), Bun + mock de Supabase (`c342fcf`) y Bun + PostgreSQL 17 real (`68614e0`). Consulta [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md) y [`benchmarks/results.json`](./benchmarks/results.json).
 
 ### Herramientas de desarrollo
 

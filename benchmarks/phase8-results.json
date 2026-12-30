@@ -1,0 +1,403 @@
+{
+  "capturedAt": "2026-12-30T23:03:31.016Z",
+  "environment": {
+    "bunVersion": "1.5.0",
+    "postgresImage": "pgvector/pgvector:pg17"
+  },
+  "baselineRef": "f7e19f8",
+  "caveats": [
+    "GET /api/health uses a 5-second cached database probe (DATABASE_PROBE_CACHE_MS=5000), so health throughput measures HTTP routing and header overhead rather than per-request SQL round-trips.",
+    "GET /api/auth/session and POST /api/db/query execute real authenticated PostgreSQL 17 queries (with RLS on /api/db/query) on every request across all three targets.",
+    "GET /login compares Next.js SSR HTML (with RSC payload) against a lightweight SPA HTML shell (which renders client-side after loading the cached JS/CSS bundle).",
+    "Next.js `next build` includes TypeScript checking inside the build step, whereas native `bun run build` bundles assets only; cold `bun check --force` is reported separately alongside `buildMs`.",
+    "Load generator, app process, and disposable tmpfs PostgreSQL 17 share CPU on the same loopback host; c=50 reflects shared-host contention."
+  ],
+  "targets": {
+    "nextBaseline": {
+      "label": "Next.js 16 standalone (f7e19f8)",
+      "buildMs": 32310.9,
+      "startupMs": 471,
+      "idleRssMib": 89.8,
+      "workloads": {
+        "health": [
+          {
+            "concurrency": 10,
+            "durationMs": 3005,
+            "requests": 3688,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1227.5,
+            "p50Ms": 6.84,
+            "p95Ms": 18.04,
+            "p99Ms": 27.11,
+            "peakAppRssMib": 172.5,
+            "meanAppRssMib": 158.9,
+            "appCpuPct": 138.1
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3021,
+            "requests": 4743,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1569.8,
+            "p50Ms": 31.23,
+            "p95Ms": 41.73,
+            "p99Ms": 57.1,
+            "peakAppRssMib": 231.1,
+            "meanAppRssMib": 213.5,
+            "appCpuPct": 118.2
+          }
+        ],
+        "authSession": [
+          {
+            "concurrency": 10,
+            "durationMs": 3005,
+            "requests": 3087,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1027.3,
+            "p50Ms": 9.17,
+            "p95Ms": 15.44,
+            "p99Ms": 19.82,
+            "peakAppRssMib": 187.9,
+            "meanAppRssMib": 177.5,
+            "appCpuPct": 131.1
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3009,
+            "requests": 3943,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1310.3,
+            "p50Ms": 37.08,
+            "p95Ms": 52.25,
+            "p99Ms": 68.66,
+            "peakAppRssMib": 225.3,
+            "meanAppRssMib": 208.3,
+            "appCpuPct": 119
+          }
+        ],
+        "dbQueryRls": [
+          {
+            "concurrency": 10,
+            "durationMs": 3005,
+            "requests": 1950,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 648.9,
+            "p50Ms": 14.82,
+            "p95Ms": 21.44,
+            "p99Ms": 27.41,
+            "peakAppRssMib": 202.3,
+            "meanAppRssMib": 187.8,
+            "appCpuPct": 121.8
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3017,
+            "requests": 2412,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 799.4,
+            "p50Ms": 62.25,
+            "p95Ms": 76.28,
+            "p99Ms": 80.58,
+            "peakAppRssMib": 216.6,
+            "meanAppRssMib": 199.9,
+            "appCpuPct": 111.4
+          }
+        ],
+        "loginHtml": [
+          {
+            "concurrency": 10,
+            "durationMs": 3001,
+            "requests": 1773,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 590.7,
+            "p50Ms": 16.28,
+            "p95Ms": 22.8,
+            "p99Ms": 26.94,
+            "peakAppRssMib": 218.8,
+            "meanAppRssMib": 205.2,
+            "appCpuPct": 154.6
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3063,
+            "requests": 1975,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 644.9,
+            "p50Ms": 78.14,
+            "p95Ms": 89.29,
+            "p99Ms": 110.37,
+            "peakAppRssMib": 246.1,
+            "meanAppRssMib": 223.9,
+            "appCpuPct": 151.2
+          }
+        ]
+      }
+    },
+    "nativeBun": {
+      "label": "Native Bun.serve + React 19 SPA",
+      "buildMs": 524.4,
+      "typecheckMs": 501.5,
+      "startupMs": 119.8,
+      "idleRssMib": 53.4,
+      "workloads": {
+        "health": [
+          {
+            "concurrency": 10,
+            "durationMs": 3000,
+            "requests": 111643,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 37211.1,
+            "p50Ms": 0.23,
+            "p95Ms": 0.51,
+            "p99Ms": 0.92,
+            "peakAppRssMib": 69,
+            "meanAppRssMib": 68.7,
+            "appCpuPct": 94.3
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3002,
+            "requests": 108831,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 36257.1,
+            "p50Ms": 1.2,
+            "p95Ms": 2.26,
+            "p99Ms": 3.25,
+            "peakAppRssMib": 86.1,
+            "meanAppRssMib": 84.7,
+            "appCpuPct": 91
+          }
+        ],
+        "authSession": [
+          {
+            "concurrency": 10,
+            "durationMs": 3000,
+            "requests": 11831,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 3943.1,
+            "p50Ms": 1.35,
+            "p95Ms": 6.41,
+            "p99Ms": 9.02,
+            "peakAppRssMib": 76.9,
+            "meanAppRssMib": 72.8,
+            "appCpuPct": 131
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3003,
+            "requests": 30052,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 10005.7,
+            "p50Ms": 4.73,
+            "p95Ms": 7.75,
+            "p99Ms": 9.56,
+            "peakAppRssMib": 85.2,
+            "meanAppRssMib": 85.1,
+            "appCpuPct": 117.5
+          }
+        ],
+        "dbQueryRls": [
+          {
+            "concurrency": 10,
+            "durationMs": 3001,
+            "requests": 8972,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 2990,
+            "p50Ms": 3.18,
+            "p95Ms": 4.98,
+            "p99Ms": 6.08,
+            "peakAppRssMib": 81.3,
+            "meanAppRssMib": 79.6,
+            "appCpuPct": 101.3
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3011,
+            "requests": 9559,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 3174.3,
+            "p50Ms": 15.49,
+            "p95Ms": 19.83,
+            "p99Ms": 21.88,
+            "peakAppRssMib": 89.7,
+            "meanAppRssMib": 87.5,
+            "appCpuPct": 100.9
+          }
+        ],
+        "loginHtml": [
+          {
+            "concurrency": 10,
+            "durationMs": 3000,
+            "requests": 86106,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 28699.4,
+            "p50Ms": 0.3,
+            "p95Ms": 0.7,
+            "p99Ms": 1.1,
+            "peakAppRssMib": 87,
+            "meanAppRssMib": 85.7,
+            "appCpuPct": 96.7
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3002,
+            "requests": 79358,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 26434,
+            "p50Ms": 1.69,
+            "p95Ms": 2.97,
+            "p99Ms": 4.15,
+            "peakAppRssMib": 90.5,
+            "meanAppRssMib": 90.5,
+            "appCpuPct": 94.3
+          }
+        ]
+      }
+    },
+    "compiledBinary": {
+      "label": "Compiled Native Executable (build/wacrm)",
+      "buildMs": 550.3,
+      "typecheckMs": 501.5,
+      "startupMs": 198.9,
+      "idleRssMib": 47.7,
+      "workloads": {
+        "health": [
+          {
+            "concurrency": 10,
+            "durationMs": 3000,
+            "requests": 119126,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 39703,
+            "p50Ms": 0.21,
+            "p95Ms": 0.46,
+            "p99Ms": 0.8,
+            "peakAppRssMib": 69.1,
+            "meanAppRssMib": 68.6,
+            "appCpuPct": 92
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3002,
+            "requests": 112703,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 37548,
+            "p50Ms": 1.15,
+            "p95Ms": 2.21,
+            "p99Ms": 3.17,
+            "peakAppRssMib": 84.1,
+            "meanAppRssMib": 83.4,
+            "appCpuPct": 90
+          }
+        ],
+        "authSession": [
+          {
+            "concurrency": 10,
+            "durationMs": 3002,
+            "requests": 25549,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 8511.6,
+            "p50Ms": 1.08,
+            "p95Ms": 1.9,
+            "p99Ms": 2.63,
+            "peakAppRssMib": 76,
+            "meanAppRssMib": 75,
+            "appCpuPct": 122.6
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3004,
+            "requests": 31583,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 10513.5,
+            "p50Ms": 4.51,
+            "p95Ms": 7.18,
+            "p99Ms": 8.7,
+            "peakAppRssMib": 84.6,
+            "meanAppRssMib": 84.4,
+            "appCpuPct": 115.8
+          }
+        ],
+        "dbQueryRls": [
+          {
+            "concurrency": 10,
+            "durationMs": 3001,
+            "requests": 8802,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 2932.8,
+            "p50Ms": 3.25,
+            "p95Ms": 4.94,
+            "p99Ms": 6.18,
+            "peakAppRssMib": 78.6,
+            "meanAppRssMib": 75.5,
+            "appCpuPct": 99.6
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3013,
+            "requests": 9581,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 3180.4,
+            "p50Ms": 15.5,
+            "p95Ms": 19.51,
+            "p99Ms": 21.47,
+            "peakAppRssMib": 88.3,
+            "meanAppRssMib": 84.4,
+            "appCpuPct": 99.9
+          }
+        ],
+        "loginHtml": [
+          {
+            "concurrency": 10,
+            "durationMs": 3000,
+            "requests": 93128,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 31040.4,
+            "p50Ms": 0.28,
+            "p95Ms": 0.66,
+            "p99Ms": 1.03,
+            "peakAppRssMib": 84.8,
+            "meanAppRssMib": 83.7,
+            "appCpuPct": 91.3
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 3001,
+            "requests": 104685,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 34880.7,
+            "p50Ms": 1.26,
+            "p95Ms": 2.31,
+            "p99Ms": 3.41,
+            "peakAppRssMib": 81.9,
+            "meanAppRssMib": 81.8,
+            "appCpuPct": 91
+          }
+        ]
+      }
+    }
+  }
+}

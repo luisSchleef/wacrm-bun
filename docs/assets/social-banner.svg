@@ -27,25 +27,25 @@
   <g transform="translate(80, 366)">
     <rect x="0" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
     <text x="24" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">IDLE APP MEMORY</text>
-    <text x="24" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">88.3 MiB</text>
-    <text x="24" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">167.8 MiB idle stack w/ PG17</text>
+    <text x="24" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">47.7 MiB</text>
+    <text x="24" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">compiled native binary · 0% err</text>
 
     <rect x="286" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
-    <text x="310" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">HEALTH THROUGHPUT</text>
-    <text x="310" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">1,980 rps</text>
-    <text x="310" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">100 clients · 0% err · real PG17</text>
+    <text x="310" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">AUTH RLS QUERIES</text>
+    <text x="310" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">3,180 rps</text>
+    <text x="310" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">50 clients · 4x vs Next.js · PG17</text>
 
     <rect x="572" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
-    <text x="596" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">SSE REALTIME (100 SUBS)</text>
-    <text x="596" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">7.4 ms</text>
-    <text x="596" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">p50 · 100% delivery via NOTIFY</text>
+    <text x="596" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">SESSION THROUGHPUT</text>
+    <text x="596" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">10,514 rps</text>
+    <text x="596" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">p50 4.5ms · 8x vs Next.js · PG17</text>
 
     <rect x="858" y="0" width="262" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
-    <text x="882" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">CLEAN INSTALL</text>
-    <text x="882" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">258 ms</text>
-    <text x="882" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">33x faster than npm ci</text>
+    <text x="882" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">PRODUCTION BUILD</text>
+    <text x="882" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">524 ms</text>
+    <text x="882" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">+502ms cold typecheck · 31x faster</text>
   </g>
 
   <!-- Footer -->
-  <text x="80" y="564" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" fill="#94a3b8">Next.js 16  ·  React 19  ·  Bun 1.5 (Bun.SQL)  ·  PostgreSQL 17 + pgvector  ·  Docker Compose</text>
+  <text x="80" y="564" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" fill="#94a3b8">Bun.serve  ·  React 19 SPA  ·  Bun 1.5 (Bun.SQL)  ·  PostgreSQL 17 + pgvector  ·  Single Binary / Docker</text>
 </svg>
