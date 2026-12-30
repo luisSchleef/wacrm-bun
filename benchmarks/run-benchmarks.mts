@@ -934,9 +934,8 @@ async function main() {
         );
       }
       dockerArgs.push('.');
-      // 68614e0 (replayed from 40bf113) lacked scripts/e2e-run.mts in .dockerignore;
-      // patched permanently in 6914667. Apply same .dockerignore line in temp export
-      // so the 68614e0 image can build cleanly.
+      // 68614e0 lacked scripts/e2e-run.mts in .dockerignore (fixed in 6914667);
+      // apply the same .dockerignore line in the temp export so 68614e0 builds cleanly.
       if (target.id === '68614e0') {
         const diPath = join(workDir, '.dockerignore');
         const di = readFileSync(diPath, 'utf8');
