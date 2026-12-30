@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { getRequestCookie, setResponseCookie } from '@/server/context';
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
@@ -35,8 +35,7 @@ function createNoopChannel(): RealtimeChannel {
  * and RPCs under PostgreSQL `authenticated` (with `auth.uid()`) or `anon` role.
  */
 export async function createClient(): Promise<DbClient> {
-  const cookieStore = await cookies();
-  let sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  let sessionCookie = getRequestCookie(SESSION_COOKIE_NAME);
   let cachedSession: VerifiedSession | null | undefined;
 
   const resolveSession = async (): Promise<VerifiedSession | null> => {
@@ -44,15 +43,11 @@ export async function createClient(): Promise<DbClient> {
     cachedSession = await verifySession(sessionCookie);
     if (cachedSession?.refreshedCookie) {
       sessionCookie = cachedSession.refreshedCookie.value;
-      try {
-        cookieStore.set(
-          SESSION_COOKIE_NAME,
-          cachedSession.refreshedCookie.value,
-          sessionCookieOptions(cachedSession.refreshedCookie.expiresAt)
-        );
-      } catch {
-        // Ignore cookie writes from read-only Server Component contexts.
-      }
+      setResponseCookie(
+        SESSION_COOKIE_NAME,
+        cachedSession.refreshedCookie.value,
+        sessionCookieOptions(cachedSession.refreshedCookie.expiresAt)
+      );
     }
     return cachedSession;
   };
@@ -124,16 +119,12 @@ export async function createClient(): Promise<DbClient> {
           await signOutSession(sessionCookie, options?.scope ?? 'local');
           cachedSession = null;
           sessionCookie = undefined;
-          try {
-            cookieStore.set(SESSION_COOKIE_NAME, '', {
-              httpOnly: true,
-              sameSite: 'lax',
-              path: '/',
-              maxAge: 0,
-            });
-          } catch {
-            // Ignore in read-only Server Components.
-          }
+          setResponseCookie(SESSION_COOKIE_NAME, '', {
+            httpOnly: true,
+            sameSite: 'lax',
+            path: '/',
+            maxAge: 0,
+          });
           return { error: null };
         } catch (err) {
           return { error: toDbError(err) };
@@ -162,15 +153,11 @@ export async function createClient(): Promise<DbClient> {
           sessionId: '',
           expiresAt: Math.floor(res.expiresAt.getTime() / 1000),
         };
-        try {
-          cookieStore.set(
-            SESSION_COOKIE_NAME,
-            res.cookieValue,
-            sessionCookieOptions(res.expiresAt)
-          );
-        } catch {
-          // Ignore in read-only contexts.
-        }
+        setResponseCookie(
+          SESSION_COOKIE_NAME,
+          res.cookieValue,
+          sessionCookieOptions(res.expiresAt)
+        );
         return {
           data: {
             user: res.user,
@@ -193,15 +180,11 @@ export async function createClient(): Promise<DbClient> {
           sessionId: '',
           expiresAt: Math.floor(res.expiresAt.getTime() / 1000),
         };
-        try {
-          cookieStore.set(
-            SESSION_COOKIE_NAME,
-            res.cookieValue,
-            sessionCookieOptions(res.expiresAt)
-          );
-        } catch {
-          // Ignore in read-only contexts.
-        }
+        setResponseCookie(
+          SESSION_COOKIE_NAME,
+          res.cookieValue,
+          sessionCookieOptions(res.expiresAt)
+        );
         return {
           data: {
             user: res.user,

@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import type { User } from '@/lib/db/types';
 import { createClient } from '@/lib/db/server';
 import { getT } from '@/lib/i18n/translate';
@@ -13,7 +12,7 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
  */
 export async function getSessionUser(): Promise<
   | { ok: true; supabase: ServerSupabase; user: User }
-  | { ok: false; response: NextResponse }
+  | { ok: false; response: Response }
 > {
   const supabase = await createClient();
 
@@ -25,7 +24,7 @@ export async function getSessionUser(): Promise<
   if (authError || !user) {
     return {
       ok: false,
-      response: NextResponse.json(
+      response: Response.json(
         { error: t('common.unauthorized') },
         { status: 401 }
       ),

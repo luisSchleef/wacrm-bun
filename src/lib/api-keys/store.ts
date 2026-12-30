@@ -11,7 +11,7 @@
 // and read-only here makes it easy to audit.
 // ============================================================
 
-import { after } from 'next/server';
+import { scheduleAfter } from '@/server/context';
 
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { ApiError } from '@/lib/api/v1/respond';
@@ -87,7 +87,7 @@ export async function getAccountName(
  */
 export function touchLastUsed(id: string, accountId: string): void {
   const usedAt = new Date().toISOString();
-  after(async () => {
+  scheduleAfter(async () => {
     const { error } = await supabaseAdmin()
       .from('api_keys')
       .update({ last_used_at: usedAt })

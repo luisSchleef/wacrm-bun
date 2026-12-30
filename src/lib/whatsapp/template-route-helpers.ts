@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import type { SupabaseClient } from '@/lib/db/types';
 import { requireRole, type AccountContext } from '@/lib/auth/account';
@@ -19,7 +18,7 @@ import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Api');
 
-type Failure = { ok: false; response: NextResponse };
+type Failure = { ok: false; response: Response };
 
 /** WHATSAPP_TEMPLATES_DRY_RUN=true|1 skips every Meta call. */
 export function isTemplatesDryRun(): boolean {
@@ -53,7 +52,7 @@ export async function readTemplatePayload(
   } catch {
     return {
       ok: false,
-      response: NextResponse.json(
+      response: Response.json(
         { error: t('templates.invalidJsonBody') },
         { status: 400 }
       ),
@@ -89,7 +88,7 @@ export async function loadWabaCredentials(
   if (configError || !config) {
     return {
       ok: false,
-      response: NextResponse.json(
+      response: Response.json(
         { error: t('common.whatsappNotConfiguredConnect') },
         { status: 400 }
       ),
@@ -99,7 +98,7 @@ export async function loadWabaCredentials(
   if (!config.waba_id) {
     return {
       ok: false,
-      response: NextResponse.json(
+      response: Response.json(
         { error: t('common.wabaIdMissing') },
         { status: 400 }
       ),

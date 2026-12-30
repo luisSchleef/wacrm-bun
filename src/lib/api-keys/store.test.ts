@@ -1,19 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 
 import { ApiError } from '@/lib/api/v1/respond';
+import { setAfterHookForTests } from '@/server/context';
 
 const lookup = vi.hoisted(() => ({
   result: { data: null as unknown, error: null as unknown },
   updateResult: { error: null as unknown },
   afterCallbacks: [] as Array<() => unknown>,
   calls: [] as Array<[string, ...unknown[]]>,
-}));
-
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  after: (callback: () => unknown) => {
-    lookup.afterCallbacks.push(callback);
-  },
 }));
 
 vi.mock('@/lib/flows/admin-client', () => ({
@@ -53,8 +47,15 @@ beforeEach(() => {
   lookup.updateResult = { error: null };
   lookup.afterCallbacks = [];
   lookup.calls = [];
+  setAfterHookForTests((callback) => {
+    lookup.afterCallbacks.push(callback);
+  });
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  setAfterHookForTests(null);
 });
 
 describe('findActiveKeyByHash', () => {

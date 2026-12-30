@@ -25,7 +25,6 @@
 //   }
 // ============================================================
 
-import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@/lib/db/types';
 
 import { createClient } from '@/lib/db/server';
@@ -69,12 +68,12 @@ export class ForbiddenError extends Error {
  * never leak `err.message` for non-classified errors to keep
  * server internals out of the wire.
  */
-export function toErrorResponse(err: unknown): NextResponse {
+export function toErrorResponse(err: unknown): Response {
   if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
-    return NextResponse.json({ error: err.message }, { status: err.status });
+    return Response.json({ error: err.message }, { status: err.status });
   }
   console.error('[toErrorResponse] uncategorized error:', err);
-  return NextResponse.json({ error: t('internal') }, { status: 500 });
+  return Response.json({ error: t('internal') }, { status: 500 });
 }
 
 // ------------------------------------------------------------

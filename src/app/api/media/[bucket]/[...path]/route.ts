@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { requireApiKey } from '@/lib/auth/api-context';
 import { toApiErrorResponse } from '@/lib/api/v1/respond';
@@ -15,13 +14,13 @@ const t = getT('Api');
 
 const CACHE_SECONDS = Math.floor(UI_MEDIA_URL_TTL_SECONDS / 3);
 
-function notFound(): NextResponse {
-  return NextResponse.json({ error: t('media.notFound') }, { status: 404 });
+function notFound(): Response {
+  return Response.json({ error: t('media.notFound') }, { status: 404 });
 }
 
 async function callerAccountId(
   request: Request
-): Promise<{ accountId: string } | { response: NextResponse }> {
+): Promise<{ accountId: string } | { response: Response }> {
   if (request.headers.get('authorization')) {
     try {
       const ctx = await requireApiKey(request, 'messages:read');

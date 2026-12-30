@@ -20,7 +20,6 @@
  * runtimes that don't keep timers alive across requests.
  */
 
-import { NextResponse } from 'next/server';
 import { getT } from '@/lib/i18n/translate';
 
 const t = getT('LibErrors');
@@ -133,12 +132,12 @@ export function getClientIp(request: Request): string {
   );
 }
 
-export function rateLimitResponse(result: RateLimitResult): NextResponse {
+export function rateLimitResponse(result: RateLimitResult): Response {
   const retryAfterSec = Math.max(
     1,
     Math.ceil((result.reset - Date.now()) / 1000)
   );
-  return NextResponse.json(
+  return Response.json(
     {
       error: t('rateLimitExceeded'),
       retry_after_seconds: retryAfterSec,
