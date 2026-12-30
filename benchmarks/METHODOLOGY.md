@@ -8,7 +8,7 @@ This document describes the controlled, reproducible benchmarks comparing three 
 | **Bun + Mock Supabase**  | `c342fcf`      | Bun `1.5.0`, `bun install`, Vitest, ESLint, Prettier, `tsc`        | Local HTTP mock of PostgREST/GoTrue (app-only lower bound)                         |
 | **Bun + Real PG17**      | `68614e0`      | Bun `1.5.0`, native `bun test`, `bun lint`, `bun fmt`, `bun check` | Real disposable `pgvector/pgvector:pg17` container, `Bun.SQL`, `LISTEN/NOTIFY` SSE |
 
-## Hardware & Software Environment
+## Software Environment
 
 - **Runtimes:** Bun `1.5.0`, Node.js `v26.15.0`, npm `11.12.1`, Docker `29.10.2`
 - **Database image:** `pgvector/pgvector:pg17` (tmpfs-backed disposable container)
@@ -104,5 +104,5 @@ _\*`format:check` exited non-zero on `f39a639` and `c342fcf` due to pre-existing
 2. **Whole-Stack Comparison:** Whole-stack RAM/CPU is reported only for `68614e0` (App + `pgvector/pgvector:pg17`) and marked N/A for Supabase targets.
 3. **Concurrent Clients vs Real Users:** HTTP load numbers measure closed-loop concurrent request workers (`1 / 10 / 50 / 100 concurrent clients`) issuing continuous requests without think time; SSE numbers measure simultaneous open `EventSource` subscribers (`1 / 10 / 50 / 100 subscribers`).
 4. **Docker Build Fix for `68614e0`:** Commit `68614e0` omitted `scripts/e2e-run.mts` from `.dockerignore` while excluding `e2e/`, which caused `next build` inside Docker to fail typechecking. The benchmark script appends `scripts/e2e-run.mts` to `.dockerignore` in the temporary `68614e0` export before measuring image size; this bug is permanently fixed on the candidate branch (`6914667`).
-5. **Single-Host Loopback & Architecture:** Load generator and server shared one host over loopback (`127.0.0.1`). Docker images were built and measured for `linux/amd64` only.
+5. **Single-Host Loopback & Architecture:** Load generator and server shared the same host over loopback (`127.0.0.1`). Docker images were built and measured for `linux/amd64` only.
 6. **External Services Mocked:** No live Meta WhatsApp Cloud API, OpenAI, Anthropic, or Supabase accounts were contacted.

@@ -301,7 +301,7 @@ function main() {
   const n = data.targets.f39a639;
   const bs = data.targets.c342fcf;
   const bp = data.targets['68614e0'];
-  const hw = `Node ${data.environment.nodeVersion} vs Bun ${data.environment.bunVersion}`;
+  const runtimes = `Node ${data.environment.nodeVersion} vs Bun ${data.environment.bunVersion}`;
 
   const series3 = [
     { name: 'Node + Mock Supabase (f39a639)', color: COLORS.node },
@@ -315,7 +315,7 @@ function main() {
   // 1. Developer Tooling
   const toolingSvg = renderGroupedHorizontalBarChart({
     title: 'Developer Tooling Duration (Lower is Better)',
-    subtitle: `Warm-cache clean install, production build, and median of 3 uncached runs — ${hw}`,
+    subtitle: `Warm-cache clean install, production build, and median of 3 uncached runs — ${runtimes}`,
     series: series3,
     categories: [
       {
@@ -412,7 +412,7 @@ function main() {
   const runtimeSvg = renderGroupedHorizontalBarChart({
     title:
       'Startup, App Memory (MiB RSS), and Docker Image Size (Lower is Better)',
-    subtitle: `Standalone production server — ${hw}`,
+    subtitle: `Standalone production server — ${runtimes}`,
     series: series3,
     categories: [
       {
@@ -472,7 +472,7 @@ function main() {
   const httpSvg = renderLineScalingChart({
     title:
       'SSR Throughput on GET /login by Concurrent Clients (Higher is Better)',
-    subtitle: `Closed-loop request workers (4s windows after warmup, 0% errors) — ${hw}`,
+    subtitle: `Closed-loop request workers (4s windows after warmup, 0% errors) — ${runtimes}`,
     xLabels: ['1 client', '10 clients', '50 clients', '100 clients'],
     leftTitle: 'Requests / sec (req/s)',
     leftSeries: [
@@ -505,7 +505,7 @@ function main() {
     const sseSvg = renderLineScalingChart({
       title:
         'SSE Realtime Delivery Latency (PostgreSQL LISTEN/NOTIFY on Bun + Real PG17)',
-      subtitle: `End-to-end DB INSERT to N concurrent SSE subscribers (5 events x N subscribers) — ${hw}`,
+      subtitle: `End-to-end DB INSERT to N concurrent SSE subscribers (5 events x N subscribers) — ${runtimes}`,
       xLabels: data.realtimeSseBunPg17.map(
         (r) =>
           `${r.subscribers} ${r.subscribers === 1 ? 'subscriber' : 'subscribers'}`

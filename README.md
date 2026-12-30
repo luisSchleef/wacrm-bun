@@ -69,7 +69,7 @@ WACRM Bun is a standalone Bun + PostgreSQL 17 edition of [ArnasDon/wacrm](https:
 
 ### Phase 8: Native `Bun.serve` & Single Binary vs Next.js 16 (`f7e19f8`)
 
-Measured on the same environment (Bun `1.5.0`, disposable tmpfs `pgvector/pgvector:pg17`) with 0% errors across all targets. Full methodology, caveats, and raw JSON: [`benchmarks/PHASE8.md`](./benchmarks/PHASE8.md), [`benchmarks/phase8-results.json`](./benchmarks/phase8-results.json), and `bun --no-env-file benchmarks/phase8-bench.mts`.
+All benchmarks ran in the same environment with Bun `1.5.0` and a disposable `pgvector/pgvector:pg17` container on tmpfs. All targets recorded 0% errors. Full methodology, caveats, and raw JSON: [`benchmarks/PHASE8.md`](./benchmarks/PHASE8.md), [`benchmarks/phase8-results.json`](./benchmarks/phase8-results.json), and `bun --no-env-file benchmarks/phase8-bench.mts`.
 
 | Metric                                      |           Next.js 16 (`f7e19f8`) |                          Native `Bun.serve` |             Compiled Binary (`build/wacrm`) |
 | ------------------------------------------- | -------------------------------: | ------------------------------------------: | ------------------------------------------: |
@@ -240,15 +240,6 @@ MCP server (`mcp-server/`):
 ```bash
 cd mcp-server && bun install --frozen-lockfile && bun run typecheck && bun run build
 ```
-
----
-
-## Roadmap
-
-- Multi-arch (`linux/amd64`, `linux/arm64`) automated GHCR container releases on version tags.
-- Optional S3-compatible object storage adapter alongside local disk storage.
-- Built-in Prometheus/OpenTelemetry metrics endpoint for larger self-hosted deployments.
-- Automated PostgreSQL backup helper script for Docker Compose deployments.
 
 ---
 

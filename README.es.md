@@ -69,7 +69,7 @@ WACRM Bun es la edición independiente con Bun + PostgreSQL 17 de [ArnasDon/wacr
 
 ### Fase 8: `Bun.serve` nativo y ejecutable único frente a Next.js 16 (`f7e19f8`)
 
-Medido en el mismo entorno (Bun `1.5.0`, contenedor desechable tmpfs `pgvector/pgvector:pg17`) con 0% de errores en todos los objetivos. Metodología completa, limitaciones y datos crudos en [`benchmarks/PHASE8.md`](./benchmarks/PHASE8.md), [`benchmarks/phase8-results.json`](./benchmarks/phase8-results.json) y `bun --no-env-file benchmarks/phase8-bench.mts`.
+Todas las pruebas se ejecutaron en el mismo entorno con Bun `1.5.0` y un contenedor temporal `pgvector/pgvector:pg17` en tmpfs. La tasa de errores fue del 0 % en todos los casos. Metodología completa, limitaciones y datos crudos en [`benchmarks/PHASE8.md`](./benchmarks/PHASE8.md), [`benchmarks/phase8-results.json`](./benchmarks/phase8-results.json) y `bun --no-env-file benchmarks/phase8-bench.mts`.
 
 | Métrica                                       |           Next.js 16 (`f7e19f8`) |                     `Bun.serve` nativo |      Binario compilado (`build/wacrm`) |
 | --------------------------------------------- | -------------------------------: | -------------------------------------: | -------------------------------------: |
@@ -240,15 +240,6 @@ Servidor MCP (`mcp-server/`):
 ```bash
 cd mcp-server && bun install --frozen-lockfile && bun run typecheck && bun run build
 ```
-
----
-
-## Hoja de ruta (Roadmap)
-
-- Publicación automatizada de imágenes multiarquitectura (`linux/amd64`, `linux/arm64`) en GHCR por etiqueta de versión.
-- Adaptador opcional de almacenamiento S3-compatible junto al almacenamiento local en disco.
-- Endpoint opcional de métricas Prometheus/OpenTelemetry para despliegues de mayor escala.
-- Script auxiliar de respaldo automatizado de PostgreSQL para despliegues con Docker Compose.
 
 ---
 
