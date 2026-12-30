@@ -17,7 +17,7 @@ concurrency:
 jobs:
   check:
     name: Format, lint, typecheck, test, build
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/wacrm
       AUTH_SECRET: 'ci-dummy-auth-secret-0123456789abcdef0123456789abcdef'
@@ -54,8 +54,7 @@ jobs:
 
   docker:
     name: Docker image build check
-    needs: check
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -75,8 +74,7 @@ jobs:
 
   e2e:
     name: Playwright E2E (Chromium)
-    needs: docker
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: pgvector/pgvector:pg17
