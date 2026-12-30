@@ -32,7 +32,7 @@ that key, for example after it may have leaked.
 Generate a key with:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+bun -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 ## Rotation steps
@@ -42,15 +42,15 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    environment settings). Restart the app. New saves now use key 2,
    and WhatsApp tokens move to key 2 on their own the next time they
    are used.
-2. **Re-encrypt what is already stored.** The script needs Node 22.12
-   or newer (it runs TypeScript through Node's type stripping) and
-   stops with a message on older versions. From a checkout of the same
-   version, with `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-   and both key variables available (the script reads `.env.local`):
+2. **Re-encrypt what is already stored.** The script needs Bun 1.5 or
+   newer (it runs TypeScript natively and loads `.env.local`
+   automatically) and stops with a message on older versions. From a
+   checkout of the same version, with `NEXT_PUBLIC_SUPABASE_URL`,
+   `SUPABASE_SERVICE_ROLE_KEY` and both key variables available:
 
    ```bash
-   npm run secrets:reencrypt -- --dry-run
-   npm run secrets:reencrypt
+   bun run secrets:reencrypt -- --dry-run
+   bun run secrets:reencrypt
    ```
 
    It walks `whatsapp_config`, `ai_configs` and `webhook_endpoints` in

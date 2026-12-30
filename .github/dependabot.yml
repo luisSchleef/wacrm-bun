@@ -2,7 +2,7 @@ version: 2
 updates:
   # Runtime + dev dependencies. Weekly on Mondays — keeps the noise
   # predictable and aligns with a normal review cycle.
-  - package-ecosystem: npm
+  - package-ecosystem: bun
     directory: "/"
     schedule:
       interval: weekly
@@ -38,7 +38,7 @@ updates:
       - dependency-name: tailwindcss
       - dependency-name: eslint-config-next
 
-  # GitHub Actions in .github/workflows/. Catches setup-node /
+  # GitHub Actions in .github/workflows/. Catches setup-bun /
   # checkout version bumps that keep the CI matrix healthy.
   - package-ecosystem: github-actions
     directory: "/"

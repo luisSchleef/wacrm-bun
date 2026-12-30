@@ -22,8 +22,8 @@ git clone https://github.com/<your-username>/wacrm.git
 cd wacrm
 
 cp .env.example .env.local   # fill in Supabase + Meta creds
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Full setup (Supabase migrations, WhatsApp Business API, deploy) lives in
@@ -84,7 +84,7 @@ If you do send a PR, the usual rules apply:
 
 - Branch off the latest `main` (don't push to a merged branch — commits
   end up orphaned).
-- Run `npm run typecheck` and `npm run format` locally first.
+- Run `bun run typecheck` and `bun run format` locally first.
 - Fill in the PR template, especially the **Test plan**.
 - One logical change per PR.
 - Commit-message first line is imperative + terse; the body explains
@@ -110,12 +110,14 @@ in your fork:
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Turbopack dev server on port 3000. |
-| `npm run build` | Production build. Next also runs its own typecheck here. |
-| `npm run typecheck` | `tsc --noEmit`. Fast TS-only pass. |
-| `npm run lint` | ESLint. |
-| `npm run format` | Prettier write. |
-| `npm run format:check` | Prettier in check-only mode. Useful in CI. |
+| `bun run dev` | Turbopack dev server on port 3000 (Bun runtime). |
+| `bun run build` | Production build with Bun. Next also runs its own typecheck here. |
+| `bun run start` | Production server (`next start`) on Bun runtime. |
+| `bun run typecheck` | `tsc --noEmit`. Fast TS-only pass. |
+| `bun run lint` | ESLint. |
+| `bun run test` | Vitest suite on Bun runtime. |
+| `bun run format` | Prettier write. |
+| `bun run format:check` | Prettier in check-only mode. Useful in CI. |
 
 ## Licensing
 

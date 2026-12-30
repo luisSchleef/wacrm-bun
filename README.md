@@ -111,13 +111,15 @@ in an afternoon and make yours.
 
 ## Quick start
 
+Requires [Bun](https://bun.sh) 1.5 or newer.
+
 ```bash
 # Fork on GitHub first: https://github.com/ArnasDon/wacrm → Fork
 git clone https://github.com/<your-username>/wacrm.git
 cd wacrm
-npm install
+bun install
 cp .env.example .env.local   # fill in Supabase + Meta creds
-npm run dev
+bun run dev
 ```
 
 Open <http://localhost:3000>. You'll be redirected to `/login` (or
@@ -199,13 +201,14 @@ Key pages:
   App or several; how `META_APP_SECRET` takes a comma-separated list
 - [Rotating the encryption key](./docs/encryption-key-rotation.md) —
   add a newer key with `ENCRYPTION_KEYS`, re-encrypt stored secrets
-  with `npm run secrets:reencrypt`, then retire the old key
+  with `bun run secrets:reencrypt`, then retire the old key
 - [Auth emails](./docs/auth-emails.md) — what Supabase must allow so
   confirmation and password-reset links come back to *your* domain
   instead of `localhost:3000`, and how `/auth/callback` handles them
 
 ## Stack
 
+- **Runtime** — Bun 1.5 (`bun.lock`, `bun --bun` scripts, standalone Bun server).
 - **App** — Next.js 16 (App Router), React 19, TypeScript, Tailwind v4.
 - **Data** — Supabase (Postgres + Auth + Storage + RLS).
 - **WhatsApp** — Meta Cloud API (official WhatsApp Business API).

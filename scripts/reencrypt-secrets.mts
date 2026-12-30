@@ -16,7 +16,7 @@ async function main(): Promise<number> {
   const parsed = parseRotationArgs(process.argv.slice(2))
   if (!parsed.ok) {
     console.error(parsed.error)
-    console.error('Usage: npm run secrets:reencrypt -- [--dry-run] [--batch-size=200]')
+    console.error('Usage: bun run secrets:reencrypt -- [--dry-run] [--batch-size=200]')
     return 2
   }
 

@@ -1,10 +1,10 @@
 # Running with Docker
 
-The repo ships a multi-stage `Dockerfile` (Next.js standalone output,
-runs as a non-root user) and a `docker-compose.yml` with a single
-`app` service. Supabase is external — point the app at your hosted
-(or self-hosted) Supabase project via env vars; no database container
-is included.
+The repo ships a multi-stage `Dockerfile` based on `oven/bun:1.5.0-alpine`
+(Next.js standalone output served directly by Bun as a non-root user) and
+a `docker-compose.yml` with a single `app` service. Supabase is external —
+point the app at your hosted (or self-hosted) Supabase project via env
+vars; no database container is included.
 
 ## Quick start
 

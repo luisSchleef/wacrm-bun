@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 
 # ---------------------------------------------------------------
-# Stage 1 — install dependencies (cached until package*.json change)
+# Stage 1 — install dependencies (cached until package.json / bun.lock change)
 # ---------------------------------------------------------------
-FROM node:22-alpine AS deps
+FROM oven/bun:1.5.0-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 # ---------------------------------------------------------------
 # Stage 2 — build
@@ -17,7 +17,7 @@ RUN npm ci
 # key, ENCRYPTION_KEY, META_APP_SECRET, ...) are read at runtime and
 # must NOT be baked into the image.
 # ---------------------------------------------------------------
-FROM node:22-alpine AS builder
+FROM oven/bun:1.5.0-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -32,12 +32,12 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_APP_LOCALE=$NEXT_PUBLIC_APP_LOCALE \
     NEXT_TELEMETRY_DISABLED=1
 
-RUN npm run build
+RUN bun run build
 
 # ---------------------------------------------------------------
-# Stage 3 — minimal runtime (standalone output)
+# Stage 3 — minimal runtime (standalone output on Bun 1.5)
 # ---------------------------------------------------------------
-FROM node:22-alpine AS runner
+FROM oven/bun:1.5.0-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -52,4 +52,4 @@ COPY --from=builder --chown=nextjs:nextjs /app/public ./public
 
 USER nextjs
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["bun", "server.js"]
