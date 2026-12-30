@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { Glob } from 'bun';
 import { join } from 'node:path';
 
 function requiredEnv(name: string): string {
@@ -10,9 +10,7 @@ function requiredEnv(name: string): string {
 async function main(): Promise<number> {
   const databaseUrl = requiredEnv('DATABASE_URL');
   const migrationsDir = join(process.cwd(), 'db', 'migrations');
-  const files = readdirSync(migrationsDir)
-    .filter((f) => f.endsWith('.sql'))
-    .sort();
+  const files = Array.from(new Glob('*.sql').scanSync(migrationsDir)).sort();
 
   const sql = new Bun.SQL(databaseUrl);
   try {
@@ -34,7 +32,7 @@ async function main(): Promise<number> {
     let count = 0;
     for (const file of files) {
       if (applied.has(file)) continue;
-      const content = readFileSync(join(migrationsDir, file), 'utf8');
+      const content = await Bun.file(join(migrationsDir, file)).text();
       process.stdout.write(`Applying ${file}... `);
       await sql.begin(async (tx) => {
         await tx.unsafe(content);

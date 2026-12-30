@@ -16,7 +16,7 @@
  *   bun run db:import-supabase -- --verify [--skip-storage]
  */
 
-import { createHash } from 'node:crypto';
+import { CryptoHasher } from 'bun';
 import { join, resolve } from 'node:path';
 import {
   readStoredObject,
@@ -141,7 +141,7 @@ function pkFor(table: string): string {
 }
 
 function sha256Bytes(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
+  return new CryptoHasher('sha256').update(bytes).digest('hex');
 }
 
 function pgCastForUdt(udt: string): string {

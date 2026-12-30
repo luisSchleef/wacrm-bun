@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { isMediaBucket, parseMediaObject, type MediaBucket } from './media-ref';
 
@@ -77,13 +77,8 @@ export async function writeStoredObject(
     throw new Error('File exceeds maximum allowed size (16 MB)');
   }
 
-  if (options?.upsert === false) {
-    try {
-      await stat(fullPath);
-      throw new Error('Object already exists');
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') throw err;
-    }
+  if (options?.upsert === false && (await Bun.file(fullPath).exists())) {
+    throw new Error('Object already exists');
   }
 
   await mkdir(dirname(fullPath), { recursive: true });

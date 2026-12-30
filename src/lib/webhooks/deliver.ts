@@ -18,8 +18,6 @@
 //     route's duration budget without a real durability guarantee.
 // ============================================================
 
-import { randomUUID } from 'node:crypto';
-
 import type { SupabaseClient } from '@/lib/db/types';
 
 import { decrypt } from '@/lib/whatsapp/encryption';
@@ -65,7 +63,7 @@ export async function dispatchWebhookEvent(
     // receiver can dedupe on (deliveries are at-least-once and may
     // repeat / arrive out of order).
     const payload = JSON.stringify({
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       event,
       occurred_at: new Date().toISOString(),
       account_id: accountId,

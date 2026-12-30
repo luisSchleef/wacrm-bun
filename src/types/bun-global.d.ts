@@ -36,6 +36,12 @@ declare namespace Bun {
     input: string | Uint8Array | ArrayBuffer | Blob
   ): Promise<number>;
 
+  class CryptoHasher {
+    constructor(algorithm: 'sha256' | 'sha512' | 'sha1' | 'md5');
+    update(input: string | Uint8Array | ArrayBuffer): this;
+    digest(encoding: 'hex' | 'base64' | 'base64url'): string;
+  }
+
   const password: {
     hash(
       password: string,

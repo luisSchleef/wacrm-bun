@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type { SupabaseClient } from '@/lib/db/types';
 import { decrypt } from './encryption';
 import { checkAppSecretOwnsToken } from './meta-api';
@@ -19,8 +18,7 @@ export function forgetRejectedAppSecrets(): void {
 }
 
 function bindingFor(appSecret: string, accessToken: string): string {
-  return crypto
-    .createHash('sha256')
+  return new Bun.CryptoHasher('sha256')
     .update(JSON.stringify([appSecret, accessToken]))
     .digest('hex');
 }

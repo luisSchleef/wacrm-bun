@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
@@ -29,7 +28,7 @@ export async function GET(request: Request) {
   }
 
   const encoder = new TextEncoder();
-  const subId = randomUUID();
+  const subId = crypto.randomUUID();
   const hub = getRealtimeHub();
   let unsubscribe: (() => void) | null = null;
   let keepalive: ReturnType<typeof setInterval> | null = null;
