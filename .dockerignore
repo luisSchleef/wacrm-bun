@@ -17,3 +17,7 @@ docker-compose*.yml
 .vscode
 .idea
 coverage
+e2e
+playwright.config.ts
+playwright-report
+test-results

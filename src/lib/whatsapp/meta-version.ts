@@ -22,6 +22,43 @@ export function metaApiVersion(
   return value && VERSION_FORMAT.test(value) ? value : DEFAULT_META_API_VERSION;
 }
 
-export function metaApiBase(version: string = metaApiVersion()): string {
-  return `https://graph.facebook.com/${version}`;
+export const DEFAULT_META_API_ORIGIN = 'https://graph.facebook.com';
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+/**
+ * Returns the Meta Graph API origin. Defaults to `https://graph.facebook.com`.
+ * Accepts `META_API_BASE_URL` when set to an `https:` origin or a loopback
+ * `http:` origin (used by local E2E harnesses with a simulated Meta server).
+ */
+export function metaApiOrigin(
+  raw: string | undefined = process.env.META_API_BASE_URL
+): string {
+  const value = raw?.trim();
+  if (!value) return DEFAULT_META_API_ORIGIN;
+  try {
+    const parsed = new URL(value);
+    const isHttps = parsed.protocol === 'https:';
+    const isLoopbackHttp =
+      parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname);
+    if (
+      (!isHttps && !isLoopbackHttp) ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      return DEFAULT_META_API_ORIGIN;
+    }
+    return parsed.origin;
+  } catch {
+    return DEFAULT_META_API_ORIGIN;
+  }
+}
+
+export function metaApiBase(
+  version: string = metaApiVersion(),
+  origin: string = metaApiOrigin()
+): string {
+  return `${origin}/${version}`;
 }
