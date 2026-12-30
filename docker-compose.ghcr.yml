@@ -1,0 +1,9 @@
+# Production override for running prebuilt GHCR images without building locally.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --env-file .env.local pull
+#   docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --env-file .env.local up -d
+
+services:
+  app:
+    image: ${WACRM_IMAGE:-ghcr.io/luisschleef/wacrm-bun:latest}
+    build: !reset null

@@ -1,137 +1,124 @@
-# Running with Docker
+# Running WACRM Bun with Docker
 
-The repo ships a multi-stage `Dockerfile` based on `oven/bun:1.5.0-alpine`
-(Next.js standalone output served directly by Bun as a non-root user) and
-a self-contained `docker-compose.yml` with two services: `postgres`
-(`pgvector/pgvector:pg17` with persistent `pgdata` volume) and `app`
-(with persistent `storage` volume mounted at `/app/data/storage`). No
-Supabase services or keys are required. On container start, `app`
-automatically runs `bun scripts/db-migrate.mts` before starting `server.js`.
+WACRM Bun ships a multi-stage `Dockerfile` based on `oven/bun:1.5.0-alpine`
+(Next.js standalone output served directly by Bun as a non-root `nextjs` user)
+and a self-contained `docker-compose.yml` with two services:
 
-## Quick start
+- **`postgres`** (`pgvector/pgvector:pg17`) with a persistent `pgdata` volume,
+  internal-only networking (not exposed to host ports by default), and healthcheck.
+- **`app`** (Bun 1.5 + Next.js 16 standalone) with a persistent `storage` volume
+  at `/app/data/storage`, `no-new-privileges`, read-only `/tmp` tmpfs, and
+  automatic SQL migrations (`bun scripts/db-migrate.mts`) before starting `server.js`.
 
-1. Copy the env template and fill it in:
+No Supabase services or external database accounts are required.
+
+## 1. Fastest Path: Docker-Only Setup (No Bun or Node Required)
+
+```bash
+./scripts/setup-docker.sh
+```
+
+What `./scripts/setup-docker.sh` does:
+
+- Creates `.env.local` from `.env.example` (if missing) with `chmod 600` permissions.
+- Generates cryptographically random values for `POSTGRES_PASSWORD`, `AUTH_SECRET`,
+  `ENCRYPTION_KEY` (64 hex chars, AES-256-GCM), and `AUTOMATION_CRON_SECRET` only
+  when missing or still set to placeholders.
+- **Idempotent and no-clobber:** re-running the script preserves existing secrets,
+  volumes, and user customizations without rotating keys or wiping data.
+- Validates required secret formats before starting containers.
+- Runs `docker compose --env-file .env.local up -d --build` and waits for
+  `GET /api/health` to return HTTP `200`.
+
+Useful flags:
+
+- `--env-only`: generate/validate `.env.local` without starting containers.
+- `--env-file <path>`: use an alternate env file.
+- `--project-name <name>`: isolate Compose project name, network, and volumes.
+- `--ghcr`: pull and run the prebuilt GHCR image (`docker-compose.ghcr.yml`)
+  without building locally.
+
+## 2. Manual Docker Compose
+
+1. Generate `.env.local` safely:
 
    ```bash
-   cp .env.example .env.local
+   ./scripts/setup-docker.sh --env-only
    ```
 
-2. Build and start (the `--env-file` flag is required — Compose only
-   reads `.env` by default for `${VAR}` substitution, and this project
-   keeps its config in `.env.local`):
+2. Build and start (`--env-file .env.local` is required because Compose reads
+   `.env` by default for `${VAR}` interpolation):
 
    ```bash
    docker compose --env-file .env.local up --build -d
    ```
 
-3. The app is served on [http://localhost:3000](http://localhost:3000)
-   (publish it elsewhere with `HOST_PORT=8080` in `.env.local`).
+3. Open <http://127.0.0.1:3000>. To change the published port or bind address,
+   set `HOST_PORT=8080` or `HOST_BIND=0.0.0.0` in `.env.local`.
 
-> Use `HOST_PORT`, not `PORT`, to move the published port. `PORT` is
-> what the server listens on _inside_ the container, and `env_file`
-> would inject it there — leaving the app on a port the mapping and
-> the healthcheck don't target. Compose pins it to 3000 for that
-> reason.
+> Use `HOST_PORT`, not `PORT`, to move the published host port. `PORT` is
+> pinned to `3000` inside the container so port mapping and healthchecks match.
 
-## Health check
+## 3. Running Prebuilt GHCR Images (Zero Local Build)
 
-`GET /api/health` needs no sign-in and is never cached. It answers:
-
-```json
-{ "status": "ok", "version": "0.8.2", "checks": { "database": "ok" } }
-```
-
-- `version` is the release from `package.json`.
-- **200** when the app can reach Supabase, **503** with
-  `"status": "degraded"` and `"database": "unreachable"` when it
-  can't. The response never includes error details.
-- The database check is a single `HEAD` query with a 2-second timeout,
-  and its result is reused for 5 seconds, so frequent polling costs
-  at most one query every 5 seconds per container.
-- The Compose healthcheck uses it, so `docker compose ps` shows the
-  container as `unhealthy` while Supabase is unreachable. Compose does
-  not restart an unhealthy container on its own.
-- Point a reverse proxy health check (for example Caddy's
-  `health_uri /api/health`) or an uptime monitor at the same path.
-
-## Build-time vs runtime variables
-
-- `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`)
-  are **inlined into the client bundle at build time** and passed as Docker
-  build args by `docker-compose.yml`. Rebuild after changing them.
-- Everything else (`DATABASE_URL`, `AUTH_SECRET`, `STORAGE_DIR`,
-  `ENCRYPTION_KEY`, `META_APP_SECRET`, …) is read at **runtime** from
-  `.env.local` / environment and is never baked into the image.
-
-## Plain Docker (no Compose)
+Multi-architecture images (`linux/amd64`, `linux/arm64`) are defined via
+`docker-compose.ghcr.yml`:
 
 ```bash
-docker build \
-  --build-arg NEXT_PUBLIC_SITE_URL=https://crm.example.com \
-  -t wacrm .
-
-docker run -d \
-  --env-file .env.local \
-  -e PORT=3000 \
-  -e STORAGE_DIR=/app/data/storage \
-  -v wacrm_storage:/app/data/storage \
-  -p 3000:3000 wacrm
+./scripts/setup-docker.sh --ghcr
 ```
 
-## Client IP behind a reverse proxy
+Or manually:
 
-Per-IP rate limits (for example on invitation links) need the caller's
-real IP. A Next.js route handler can't see the socket address, so the
-app reads it from a header your proxy sets. Choose that header with
-`TRUSTED_CLIENT_IP_HEADER` in `.env.local`:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --env-file .env.local pull
+docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --env-file .env.local up -d
+```
 
-| Your setup                                 | Setting                                     |
-| ------------------------------------------ | ------------------------------------------- |
-| Behind Cloudflare (proxied DNS)            | `TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip` |
-| nginx or Caddy that overwrites `X-Real-IP` | `TRUSTED_CLIENT_IP_HEADER=x-real-ip`        |
-| A proxy that appends to `X-Forwarded-For`  | `TRUSTED_CLIENT_IP_HEADER=x-forwarded-for`  |
+## Health Check
 
-- When it is set, only that header is read. If a request arrives
-  without it, every such request shares one `unknown` bucket rather
-  than trusting another header.
-- For `x-forwarded-for` the right-most entry is used: the one your
-  proxy appended. Entries to its left come from the client and can be
-  forged.
-- Only trust a header that your proxy always overwrites, and only when
-  the app can't be reached except through that proxy. With Cloudflare,
-  that means the origin accepts traffic from Cloudflare's IP ranges
-  only; otherwise anyone can send their own `CF-Connecting-IP`.
-- When it is unset, the app keeps the older behaviour: `X-Real-IP`,
-  then the right-most `X-Forwarded-For` entry. That works behind a
-  proxy that sets either header, but a client that reaches the app
-  directly can set them itself and dodge the limit. Set the variable
-  on any public deployment.
+`GET /api/health` requires no authentication and is never cached (`Cache-Control: no-store`):
 
-## Notes
+```json
+{ "status": "ok", "version": "0.9.0", "checks": { "database": "ok" } }
+```
 
-- Database migrations under `supabase/` are **not** run by the
-  container — apply them with the Supabase CLI as described in the
-  README.
-- Received attachments are copied into the `chat-media` Supabase
-  Storage bucket, because Meta deletes media roughly 30 days after it
-  arrives and the copy is the only thing that outlives that. It grows
-  with inbound volume, so it's worth watching your project's storage
-  quota. Turn it off per account under Settings → WhatsApp →
-  Attachment Storage; attachments received while it's off become
-  unviewable once Meta drops them. Files over 16 MB (the bucket's
-  limit) are never copied.
-- The `avatars`, `flow-media` and `chat-media` buckets are private
-  (migration 069). The app serves their files through
-  `GET /api/media/<bucket>/<path>`, which checks that the signed-in user
-  belongs to the account that owns the file and redirects to a signed
-  URL valid for 15 minutes. Media sent to WhatsApp gets a signed URL
-  valid for 24 hours, created when the message is sent, so
-  `SUPABASE_SERVICE_ROLE_KEY` must be set. Don't switch these buckets
-  back to public in the Supabase dashboard: anyone with a link could
-  then read every customer attachment.
-- Nothing inside the container is scheduled. If you use automation
-  Wait steps or flows, point an external scheduler at
-  `GET /api/automations/cron` and `GET /api/flows/cron` on this
-  deployment, sending the shared secret in the `x-cron-secret` header
-  (`AUTOMATION_CRON_SECRET`, see `.env.example`). Both return
-  503 until that variable is set.
+- Returns **200** when PostgreSQL 17 is reachable, **503** (`"status": "degraded"`,
+  `"database": "unreachable"`) when it is not. Error details are never leaked.
+- The database probe uses a 2-second timeout and caches the result for 5 seconds.
+- Point reverse proxies (Caddy, Nginx, Traefik) or uptime monitors at `/api/health`.
+
+## Build-Time vs Runtime Variables
+
+- `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_APP_LOCALE` (`en | ko | pt | es`) are
+  inlined into the client bundle at build time (`docker-compose.yml` build args).
+  Rebuild after changing them.
+- All server secrets (`DATABASE_URL`, `AUTH_SECRET`, `ENCRYPTION_KEY`,
+  `META_APP_SECRET`, `AUTOMATION_CRON_SECRET`, `STORAGE_DIR`) are read at
+  runtime and are never baked into the image.
+
+## Client IP Behind a Reverse Proxy
+
+Per-IP rate limits rely on the caller's real IP. Set `TRUSTED_CLIENT_IP_HEADER`
+in `.env.local` to the header your reverse proxy overwrites:
+
+| Proxy Setup                           | Setting                                     |
+| ------------------------------------- | ------------------------------------------- |
+| Cloudflare (proxied DNS)              | `TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip` |
+| Nginx / Caddy overwriting `X-Real-IP` | `TRUSTED_CLIENT_IP_HEADER=x-real-ip`        |
+| Proxy appending to `X-Forwarded-For`  | `TRUSTED_CLIENT_IP_HEADER=x-forwarded-for`  |
+
+## Storage, Migrations, and Cron
+
+- **Migrations:** Applied automatically on container startup via
+  `bun scripts/db-migrate.mts` against `db/migrations/*.sql`. Migrations are
+  tracked in `wacrm_internal.schema_migrations` and are idempotent.
+- **Media Storage:** Private buckets (`avatars`, `flow-media`, `chat-media`) are
+  stored on disk inside the `storage` volume (`/app/data/storage`) and served
+  through authenticated, HMAC-signed URLs (`/api/media/...`).
+- **Backups:** Back up both the `pgdata` PostgreSQL volume (`pg_dump`) and the
+  `storage` volume, plus keep a secure offline copy of `ENCRYPTION_KEY` (required
+  to decrypt stored WhatsApp/AI credentials).
+- **Scheduled Jobs:** Nothing runs cron inside the container. Point an external
+  scheduler at `GET /api/automations/cron` and `GET /api/flows/cron` with header
+  `x-cron-secret: $AUTOMATION_CRON_SECRET`.
