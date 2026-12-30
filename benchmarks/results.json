@@ -30,8 +30,8 @@
           "passed": false
         },
         "typecheckCold": {
-          "medianMs": 2884,
-          "runsMs": [13066, 2884, 2844],
+          "medianMs": 12964,
+          "runsMs": [12831, 12964, 13004],
           "passed": true
         }
       },
@@ -187,8 +187,8 @@
           "passed": false
         },
         "typecheckCold": {
-          "medianMs": 2584,
-          "runsMs": [14827, 2584, 2538],
+          "medianMs": 13947,
+          "runsMs": [13926, 16203, 13947],
           "passed": true
         }
       },
@@ -344,8 +344,8 @@
           "passed": true
         },
         "typecheckCold": {
-          "medianMs": 402,
-          "runsMs": [390, 402, 402],
+          "medianMs": 400,
+          "runsMs": [390, 400, 400],
           "passed": true,
           "filesChecked": 621
         },

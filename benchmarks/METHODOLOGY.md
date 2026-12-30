@@ -29,7 +29,7 @@ Safety and measurement guarantees in `benchmarks/run-benchmarks.mts`:
 2. **Port-collision guard:** Probes all required loopback ports (`13101`–`13103`, `14999`, `15439`) before sending traffic and aborts if any port is occupied.
 3. **Disposable resources:** Exports each commit via `git archive` into `/tmp/wacrm-bench-<runId>/`, runs `pgvector/pgvector:pg17` with `--tmpfs /var/lib/postgresql/data` (zero anonymous volumes), and removes only its own container, benchmark images, and temp directory on exit.
 4. **During-load sampling:** Polls `/proc/<pid>/status` (`VmRSS`, converted to MiB via KiB / 1024) every 200 ms and `docker stats --no-stream` asynchronously _during_ active load windows to capture true peak RSS (MiB) and PG17 CPU (%).
-5. **Uncached typecheck:** Runs `bun check --force` on `68614e0` so Bun checks every file (621 files) rather than hitting its incremental cache. Incremental warm `bun check` time is recorded separately in `benchmarks/results.json`.
+5. **Uncached typecheck:** Clears `tsconfig.tsbuildinfo` before every trial and forces full uncached checking across all targets: `tsc --noEmit --incremental false` on `f39a639` (Node) and `c342fcf` (Bun), and `bun check --force` on `68614e0` (621 files). Warm incremental `bun check` time (`9 ms` median) is recorded separately in `benchmarks/results.json`.
 
 ## Summary of Measured Results
 
@@ -37,16 +37,16 @@ Full machine-readable output is committed in [`benchmarks/results.json`](./resul
 
 ### 1. Developer Tooling (Lower is Better)
 
-| Metric                          | Node + Mock Supabase (`f39a639`) | Bun + Mock Supabase (`c342fcf`) |                 Bun + Real PG17 (`68614e0`) | Speedup (`f39a639` → `68614e0`) |
-| ------------------------------- | -------------------------------: | ------------------------------: | ------------------------------------------: | ------------------------------: |
-| Clean Install (warm cache)      |                         8,504 ms |                          282 ms |                                  **258 ms** |                       **33.0×** |
-| Production Build (`next build`) |                        26,898 ms |                       26,786 ms |                                   28,948 ms |        ~0.93× (Turbopack-bound) |
-| Unit Tests (median of 3)        |                         9,570 ms |                        5,945 ms |                                  **875 ms** |                       **10.9×** |
-| Lint (median of 3)              |                        16,842 ms |                       14,454 ms |                                  **776 ms** |                       **21.7×** |
-| Format Check (median of 3)      |                 8,070 ms (fail)* |                7,128 ms (fail)* |                           **111 ms (pass)** |                            N/A* |
-| Typecheck Cold (median of 3)    |                 2,884 ms (`tsc`) |                2,584 ms (`tsc`) | **402 ms** (`bun check --force`, 621 files) |                        **7.2×** |
+| Metric                          |      Node + Mock Supabase (`f39a639`) |       Bun + Mock Supabase (`c342fcf`) |                 Bun + Real PG17 (`68614e0`) | Speedup (`f39a639` → `68614e0`) |
+| ------------------------------- | ------------------------------------: | ------------------------------------: | ------------------------------------------: | ------------------------------: |
+| Clean Install (warm cache)      |                              8,504 ms |                                282 ms |                                  **258 ms** |                       **33.0×** |
+| Production Build (`next build`) |                             26,898 ms |                             26,786 ms |                                   28,948 ms |        ~0.93× (Turbopack-bound) |
+| Unit Tests (median of 3)        |                              9,570 ms |                              5,945 ms |                                  **875 ms** |                       **10.9×** |
+| Lint (median of 3)              |                             16,842 ms |                             14,454 ms |                                  **776 ms** |                       **21.7×** |
+| Format Check (median of 3)      |                      8,070 ms (fail)* |                      7,128 ms (fail)* |                           **111 ms (pass)** |                            N/A* |
+| Typecheck Cold (median of 3)    | 12,964 ms (`tsc --incremental false`) | 13,947 ms (`tsc --incremental false`) | **400 ms** (`bun check --force`, 621 files) |                       **32.4×** |
 
-_\*`format:check` exited non-zero on `f39a639` and `c342fcf` due to pre-existing Prettier formatting drift in those commits; no speedup multiplier is claimed against failed checks. Warm incremental `bun check` on `68614e0` completed in ~11 ms (recorded separately in `benchmarks/results.json` and excluded from cold speedup comparisons)._
+_\*`format:check` exited non-zero on `f39a639` and `c342fcf` due to pre-existing Prettier formatting drift in those commits; no speedup multiplier is claimed against failed checks. Warm incremental `bun check` on `68614e0` completed in `9 ms` median (runs `[9, 9, 9]`, recorded separately in `benchmarks/results.json` and excluded from cold speedup comparisons)._
 
 ### 2. Startup, Memory (MiB RSS), and Docker Image Size (`linux/amd64`)
 

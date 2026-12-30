@@ -52,6 +52,8 @@ interface TargetSpec {
   port: number;
 }
 
+const ONLY_TYPECHECK = process.argv.includes('--only-typecheck');
+
 const TARGETS: TargetSpec[] = [
   {
     id: 'f39a639',
@@ -785,19 +787,21 @@ process.on('SIGTERM', () => {
 async function main() {
   console.log(`[bench] Run ID: ${RUN_ID}`);
 
-  // Refuse to run if any benchmark port is already occupied before sending traffic.
-  for (const port of [
-    PG_PORT,
-    MOCK_PORT,
-    APP_PORTS.f39a639,
-    APP_PORTS.c342fcf,
-    APP_PORTS['68614e0'],
-  ]) {
-    await assertPortAvailable(port);
+  if (!ONLY_TYPECHECK) {
+    // Refuse to run if any benchmark port is already occupied before sending traffic.
+    for (const port of [
+      PG_PORT,
+      MOCK_PORT,
+      APP_PORTS.f39a639,
+      APP_PORTS.c342fcf,
+      APP_PORTS['68614e0'],
+    ]) {
+      await assertPortAvailable(port);
+    }
   }
 
   mkdirSync(TMP_ROOT, { recursive: true });
-  const mockServer = startMockSupabaseServer();
+  const mockServer = ONLY_TYPECHECK ? null : startMockSupabaseServer();
 
   const results: Record<string, unknown> = {
     generatedAt: new Date().toISOString(),
@@ -813,10 +817,14 @@ async function main() {
   };
 
   try {
-    const dbUrl = await startDisposablePostgres();
-    const pgIdle = readDockerContainerStats(PG_CONTAINER);
-    results.pg17Idle = pgIdle;
-    console.log(`[bench] Disposable PG17 ready (idle ${pgIdle.memMib} MiB)`);
+    const dbUrl = ONLY_TYPECHECK
+      ? `postgres://postgres:bench_secret@127.0.0.1:${PG_PORT}/wacrm_bench`
+      : await startDisposablePostgres();
+    if (!ONLY_TYPECHECK) {
+      const pgIdle = readDockerContainerStats(PG_CONTAINER);
+      results.pg17Idle = pgIdle;
+      console.log(`[bench] Disposable PG17 ready (idle ${pgIdle.memMib} MiB)`);
+    }
 
     for (const target of TARGETS) {
       console.log(`\n[bench] === Benchmarking ${target.label} ===`);
@@ -856,7 +864,7 @@ async function main() {
               STORAGE_DIR: join(workDir, 'data/storage'),
             };
 
-      // 2. Production build
+      // 2. Production build (also generates next-env.d.ts / .next/types just like full run)
       const buildRun = runCmd(pkgMgr, ['run', 'build'], {
         cwd: workDir,
         env: baseEnv,
@@ -866,13 +874,16 @@ async function main() {
           `Build failed for ${target.id}: ${buildRun.stderr.slice(-800)}`
         );
       }
-      console.log(`[bench]   build: ${buildRun.durationMs} ms`);
+      if (!ONLY_TYPECHECK) {
+        console.log(`[bench]   build: ${buildRun.durationMs} ms`);
+      }
 
-      // 3. Tooling checks (median of 3 runs; uncached full-project check for typecheck)
+      // 3. Tooling checks (median of 3 runs; truly uncached full-project check for typecheck)
       const measureTool = (
         cmd: string,
         cmdArgs: string[],
-        runs = 3
+        runs = 3,
+        beforeEach?: () => void
       ): {
         medianMs: number;
         runsMs: number[];
@@ -883,6 +894,7 @@ async function main() {
         let passed = true;
         let filesChecked: number | undefined;
         for (let i = 0; i < runs; i++) {
+          beforeEach?.();
           const r = runCmd(cmd, cmdArgs, { cwd: workDir, env: baseEnv });
           if (!r.ok) passed = false;
           times.push(r.durationMs);
@@ -899,19 +911,84 @@ async function main() {
         };
       };
 
+      const clearTsBuildInfo = () => {
+        const tsbi = join(workDir, 'tsconfig.tsbuildinfo');
+        if (existsSync(tsbi)) rmSync(tsbi, { force: true });
+      };
+
+      // Force full uncached typecheck on EVERY trial for all targets:
+      // - f39a639: node ./node_modules/typescript/bin/tsc --noEmit --incremental false
+      // - c342fcf: bun --bun ./node_modules/typescript/bin/tsc --noEmit --incremental false
+      // - 68614e0: bun --no-env-file check --force
+      const typecheckColdMetric =
+        target.id === '68614e0'
+          ? measureTool(
+              'bun',
+              ['--no-env-file', 'check', '--force'],
+              3,
+              clearTsBuildInfo
+            )
+          : target.runtime === 'node'
+            ? measureTool(
+                'node',
+                [
+                  './node_modules/typescript/bin/tsc',
+                  '--noEmit',
+                  '--incremental',
+                  'false',
+                ],
+                3,
+                clearTsBuildInfo
+              )
+            : measureTool(
+                'bun',
+                [
+                  '--bun',
+                  './node_modules/typescript/bin/tsc',
+                  '--noEmit',
+                  '--incremental',
+                  'false',
+                ],
+                3,
+                clearTsBuildInfo
+              );
+
+      // Warm incremental typecheck on 68614e0 (1 warmup pass, then 3 measured passes)
+      let typecheckIncrementalMetric:
+        | {
+            medianMs: number;
+            runsMs: number[];
+            passed: boolean;
+            filesChecked?: number;
+          }
+        | undefined;
+      if (target.id === '68614e0') {
+        runCmd('bun', ['--no-env-file', 'check'], {
+          cwd: workDir,
+          env: baseEnv,
+        });
+        typecheckIncrementalMetric = measureTool('bun', [
+          '--no-env-file',
+          'check',
+        ]);
+      }
+
+      if (ONLY_TYPECHECK) {
+        console.log(
+          `[bench]   typecheck_cold=${typecheckColdMetric.medianMs}ms runs=${JSON.stringify(typecheckColdMetric.runsMs)} passed=${typecheckColdMetric.passed}${typecheckColdMetric.filesChecked ? ` (${typecheckColdMetric.filesChecked} files)` : ''}${typecheckIncrementalMetric ? ` | incremental=${typecheckIncrementalMetric.medianMs}ms runs=${JSON.stringify(typecheckIncrementalMetric.runsMs)}` : ''}`
+        );
+        (results.targets as Record<string, unknown>)[target.id] = {
+          typecheckCold: typecheckColdMetric,
+          ...(typecheckIncrementalMetric
+            ? { typecheckIncremental: typecheckIncrementalMetric }
+            : {}),
+        };
+        continue;
+      }
+
       const testMetric = measureTool(pkgMgr, ['run', 'test']);
       const lintMetric = measureTool(pkgMgr, ['run', 'lint']);
       const fmtMetric = measureTool(pkgMgr, ['run', 'format:check']);
-      // Force full uncached typecheck on 68614e0 (`bun check --force`) so incremental
-      // cache hits do not skew comparison against `tsc --noEmit`.
-      const typecheckColdMetric =
-        target.id === '68614e0'
-          ? measureTool('bun', ['--no-env-file', 'check', '--force'])
-          : measureTool(pkgMgr, ['run', 'typecheck']);
-      const typecheckIncrementalMetric =
-        target.id === '68614e0'
-          ? measureTool('bun', ['--no-env-file', 'check'])
-          : undefined;
 
       console.log(
         `[bench]   test=${testMetric.medianMs}ms(${testMetric.passed}) lint=${lintMetric.medianMs}ms(${lintMetric.passed}) fmt=${fmtMetric.medianMs}ms(${fmtMetric.passed}) typecheck_cold=${typecheckColdMetric.medianMs}ms(${typecheckColdMetric.passed}${typecheckColdMetric.filesChecked ? `, ${typecheckColdMetric.filesChecked} files` : ''})`
@@ -1125,10 +1202,31 @@ async function main() {
 
     const outPath = join(REPO_ROOT, 'benchmarks/results.json');
     mkdirSync(join(REPO_ROOT, 'benchmarks'), { recursive: true });
-    writeFileSync(outPath, `${JSON.stringify(results, null, 2)}\n`, 'utf8');
-    console.log(`\n[bench] Saved sanitized results to ${outPath}`);
+    if (ONLY_TYPECHECK && existsSync(outPath)) {
+      const existing = JSON.parse(readFileSync(outPath, 'utf8')) as {
+        targets: Record<string, { tooling: Record<string, unknown> }>;
+      };
+      const updated = results.targets as Record<
+        string,
+        { typecheckCold: unknown; typecheckIncremental?: unknown }
+      >;
+      for (const [id, tc] of Object.entries(updated)) {
+        if (existing.targets[id]?.tooling) {
+          existing.targets[id].tooling.typecheckCold = tc.typecheckCold;
+          if (tc.typecheckIncremental) {
+            existing.targets[id].tooling.typecheckIncremental =
+              tc.typecheckIncremental;
+          }
+        }
+      }
+      writeFileSync(outPath, `${JSON.stringify(existing, null, 2)}\n`, 'utf8');
+      console.log(`\n[bench] Updated typecheck metrics in ${outPath}`);
+    } else {
+      writeFileSync(outPath, `${JSON.stringify(results, null, 2)}\n`, 'utf8');
+      console.log(`\n[bench] Saved sanitized results to ${outPath}`);
+    }
   } finally {
-    mockServer.close();
+    mockServer?.close();
     cleanup();
     console.log('[bench] Cleaned up disposable benchmark resources.');
   }

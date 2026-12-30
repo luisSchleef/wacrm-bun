@@ -394,7 +394,7 @@ function main() {
       },
     ],
     footer:
-      'Typecheck (Cold) uses `bun check --force` on 68614e0 (full check, no incremental cache). Format check failed on f39a639/c342fcf due to pre-existing Prettier drift.',
+      'Typecheck (Cold): tsc --noEmit --incremental false (f39a639/c342fcf) vs bun check --force (68614e0, 621 files). Format check failed on f39a639/c342fcf (pre-existing drift).',
   });
   writeFileSync(join(OUT_DIR, 'tooling-times.svg'), toolingSvg, 'utf8');
 
