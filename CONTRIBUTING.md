@@ -113,7 +113,7 @@ in your fork:
 | `bun run dev` | Turbopack dev server on port 3000 (Bun runtime). |
 | `bun run build` | Production build with Bun. Next also runs its own typecheck here. |
 | `bun run start` | Production server (`next start`) on Bun runtime. |
-| `bun run typecheck` | `tsc --noEmit`. Fast TS-only pass. |
+| `bun run typecheck` | Native typecheck via `bun check`. |
 | `bun run lint` | ESLint. |
 | `bun run db:migrate` | Apply SQL migrations in `db/migrations/` via `Bun.SQL`. |
 | `bun run db:import-supabase` | Import users, data, and media from an existing Supabase instance. |
