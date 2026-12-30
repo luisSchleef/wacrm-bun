@@ -156,7 +156,7 @@ bun run dev
 
 ### Opción C: Ejecutable nativo único (sin Bun ni Node en tiempo de ejecución)
 
-Compila un binario nativo autocontenido con los recursos SPA y las 75 migraciones SQL incrustadas (sin extracción temporal a disco):
+Descarga los binarios precompilados `wacrm-linux-x64` o `wacrm-linux-arm64` y `SHA256SUMS` desde [GitHub Releases](https://github.com/luisSchleef/wacrm-bun/releases), o compílalo localmente con los recursos SPA y las 75 migraciones SQL incrustadas (sin extracción temporal a disco):
 
 ```bash
 bun run build:binary

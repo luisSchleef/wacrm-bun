@@ -9,7 +9,31 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
-## [0.9.0] — Unreleased
+## [1.0.0] — 2026-12-30
+
+First major stable release of **WACRM Bun** on **native `Bun.serve` + React 19 SPA** — completely removes Next.js and Turbopack from runtime, build, Docker, CI, and dependencies, and ships standalone native executables for Linux (`x64` and `arm64`) with embedded assets and SQL migrations.
+
+### Added
+
+- **Native `Bun.serve` HTTP runtime (`src/server/`):** Request-scoped `AsyncLocalStorage` cookie and post-response `scheduleAfter()` plumbing, signed-cookie proxy gate, security & cache headers, and typed static/dynamic router covering all 72 API and `/auth/callback` endpoints.
+- **Native React 19 SPA & History API router (`src/client/`, `src/lib/router/`):** Bundles all 22 UI routes and Tailwind v4 + React Flow CSS in ~0.5 s via `bun run build` (`scripts/build-client.mts`), with automatic backend (`bun --watch`) and frontend rebuilds in `bun run dev`.
+- **Single native executables (`bun run build:binary` / `bun run test:binary`):** Compiles a self-contained binary (`wacrm`) with embedded SPA/public assets and all 75 SQL migrations in `$bunfs` (zero `/tmp` extraction, zero external Bun or Node required at runtime). Supports `wacrm migrate`, `wacrm serve`, and `wacrm --version`.
+- **Prebuilt Linux `x64` and `arm64` GitHub Release binaries:** Native GitHub Actions builds on `ubuntu-latest` and `ubuntu-24.04-arm` with architecture checks, full isolated PostgreSQL 17 binary verification, and `SHA256SUMS`.
+- **Reproducible Phase 8 benchmarks (`benchmarks/phase8-bench.mts`, `benchmarks/PHASE8.md`, `benchmarks/phase8-results.json`):** Controlled comparison of Next.js 16 (`f7e19f8`) vs native `Bun.serve` vs compiled `build/wacrm` on equal authenticated PostgreSQL 17 RLS workloads.
+
+### Changed
+
+- **Runtime i18n via `use-intl`:** Replaced `next-intl` with `use-intl` across all 4 locales (`en`, `es`, `pt`, `ko`); `NEXT_PUBLIC_APP_LOCALE` now works at both build time and runtime without rebuilding.
+- **Safe production defaults:** `src/server/index.ts` and `build/wacrm` default to loopback `127.0.0.1` (override with `WACRM_HOST`, never ambient `HOSTNAME`), fail fast before listening when `DATABASE_URL`, `AUTH_SECRET`, or `ENCRYPTION_KEY` are missing/invalid, and default `NODE_ENV=production` so `Secure` cookies apply automatically on `https://` `NEXT_PUBLIC_SITE_URL`. Docker explicitly sets `WACRM_HOST=0.0.0.0`.
+- **Leaner dependency tree & Docker image:** Removed `next`, `next-intl`, `eslint-config-next`, and `eslint` (611 -> 366 packages); multi-stage Docker image bundles `server.js`, `db-migrate.js`, static assets, and migrations (~238 MiB) without `node_modules` in the runtime stage.
+
+### Fixed
+
+- Prevented stale/expired request cookies from clobbering fresh `Set-Cookie` headers emitted by login, signup, callback, or sliding session refresh.
+- Added explicit `HEAD /api/realtime` auth handler, stream cancellation on `HEAD` fallback, and scoped `server.timeout(req, 0)` strictly to live `200` `GET /api/realtime` SSE streams.
+- Resolved all remaining native `bun lint` warnings without rule suppressions (0 errors, 0 warnings).
+
+## [0.9.0] — 2026-12-30
 
 First standalone **Bun 1.5 + PostgreSQL 17 (`pgvector`)** release — removes the
 Supabase platform dependency while preserving upstream WACRM features, security

@@ -1,6 +1,6 @@
 {
   "name": "wacrm",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Self-hosted WhatsApp Business CRM on native Bun 1.5, React 19, and standalone PostgreSQL 17 (pgvector) — shared inbox, contacts, pipelines, broadcasts, automations, AI replies, and MCP.",
   "license": "MIT",

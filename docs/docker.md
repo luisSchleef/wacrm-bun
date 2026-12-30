@@ -80,7 +80,7 @@ docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --env-file .env.
 `GET /api/health` requires no authentication and is never cached (`Cache-Control: no-store`):
 
 ```json
-{ "status": "ok", "version": "0.9.0", "checks": { "database": "ok" } }
+{ "status": "ok", "version": "1.0.0", "checks": { "database": "ok" } }
 ```
 
 - Returns **200** when PostgreSQL 17 is reachable, **503** (`"status": "degraded"`,

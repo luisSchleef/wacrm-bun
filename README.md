@@ -156,7 +156,7 @@ bun run dev
 
 ### Option C: Single Native Executable (No Bun or Node Required at Runtime)
 
-Compile a self-contained native binary with embedded SPA assets and all 75 SQL migrations (no temporary extraction directory required):
+Download prebuilt `wacrm-linux-x64` or `wacrm-linux-arm64` binaries and `SHA256SUMS` from [GitHub Releases](https://github.com/luisSchleef/wacrm-bun/releases), or compile locally with embedded SPA assets and all 75 SQL migrations (no temporary extraction directory required):
 
 ```bash
 bun run build:binary

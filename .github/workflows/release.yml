@@ -1,4 +1,4 @@
-name: Release Container (GHCR)
+name: Release (GHCR + Native Binaries)
 
 on:
   push:
@@ -56,6 +56,61 @@ jobs:
           bun run typecheck
           bun run test
 
+  binaries:
+    name: Build & verify native binary (${{ matrix.target }})
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-latest
+            arch_pattern: 'x86-64|x86_64'
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+            arch_pattern: 'ARM aarch64|aarch64'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build native executable
+        run: bun --no-env-file run build:binary
+
+      - name: Smoke check architecture, version, and help
+        run: |
+          file build/wacrm
+          file build/wacrm | grep -qiE "${{ matrix.arch_pattern }}"
+          PKG_VER="$(bun -e "console.log(JSON.parse(await Bun.file('package.json').text()).version)")"
+          OUT="$(PATH=/nonexistent ./build/wacrm --version)"
+          echo "Binary version: $OUT"
+          test "$OUT" = "wacrm $PKG_VER"
+          PATH=/nonexistent ./build/wacrm --help >/dev/null
+
+      - name: Verify executable against disposable PostgreSQL 17
+        run: bun --no-env-file run test:binary
+
+      - name: Stage release binary
+        run: |
+          mkdir -p release-dist
+          cp build/wacrm "release-dist/wacrm-${{ matrix.target }}"
+          chmod +x "release-dist/wacrm-${{ matrix.target }}"
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wacrm-${{ matrix.target }}
+          path: release-dist/wacrm-${{ matrix.target }}
+          retention-days: 7
+
   publish:
     name: Build & publish multi-arch image (amd64 + arm64)
     needs: verify
@@ -107,6 +162,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
             type=sha,prefix=sha-
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
 
@@ -131,3 +187,66 @@ jobs:
           subject-name: ${{ steps.mode.outputs.image }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+
+  github-release:
+    name: Publish GitHub Release & checksums
+    needs: [publish, binaries]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download verified binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wacrm-linux-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate and verify SHA256SUMS
+        working-directory: release-assets
+        run: |
+          chmod +x wacrm-linux-x64 wacrm-linux-arm64
+          sha256sum wacrm-linux-x64 wacrm-linux-arm64 > SHA256SUMS
+          cat SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOTES_FILE="docs/releases/${TAG}.md"
+          FLAGS=()
+          if [[ "$TAG" == *-* ]]; then
+            FLAGS+=(--prerelease --latest=false)
+          else
+            FLAGS+=(--latest)
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release-assets/wacrm-linux-x64 \
+              release-assets/wacrm-linux-arm64 \
+              release-assets/SHA256SUMS \
+              --clobber
+          else
+            if [[ -f "$NOTES_FILE" ]]; then
+              gh release create "$TAG" \
+                release-assets/wacrm-linux-x64 \
+                release-assets/wacrm-linux-arm64 \
+                release-assets/SHA256SUMS \
+                --title "WACRM Bun ${TAG}" \
+                --notes-file "$NOTES_FILE" \
+                "${FLAGS[@]}"
+            else
+              gh release create "$TAG" \
+                release-assets/wacrm-linux-x64 \
+                release-assets/wacrm-linux-arm64 \
+                release-assets/SHA256SUMS \
+                --title "WACRM Bun ${TAG}" \
+                --generate-notes \
+                "${FLAGS[@]}"
+            fi
+          fi
