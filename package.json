@@ -36,8 +36,8 @@
     "typecheck": "bun check",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "test": "bun --no-env-file --conditions=development test --parallel",
-    "test:watch": "bun --no-env-file --conditions=development --watch test",
+    "test": "bun --no-env-file test --parallel",
+    "test:watch": "bun --no-env-file --watch test",
     "db:migrate": "bun scripts/require-bun.mjs && bun scripts/db-migrate.mts",
     "db:import-supabase": "bun scripts/require-bun.mjs && bun scripts/migrate-from-supabase.mts",
     "secrets:reencrypt": "bun scripts/require-bun.mjs && bun scripts/reencrypt-secrets.mts"
