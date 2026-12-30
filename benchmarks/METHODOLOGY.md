@@ -27,7 +27,7 @@ The runner:
 3. Runs a warm-cache clean dependency install, production `next build`, and 3 runs (reporting median) of `test`, `lint`, `format:check`, and `typecheck`.
 4. Builds each target's production Docker image and measures uncompressed image size via `docker image inspect`.
 5. Starts each standalone Next.js production server, measures cold startup to first HTTP 200 on `/api/health`, idle RSS from `/proc/<pid>/status`, and 4-second bounded HTTP load windows at `1`, `10`, `50`, and `100` concurrent users.
-6. On `40bf113` (Bun + PostgreSQL 17), applies all 77 SQL migrations, seeds 200 synthetic contacts, 1 conversation, and 100 synthetic messages, and measures authenticated `/api/auth/session` load plus end-to-end PostgreSQL `LISTEN/NOTIFY` SSE fan-out (`GET /api/realtime`) at `1`, `10`, `50`, and `100` simultaneous subscribers.
+6. On `40bf113` (Bun + PostgreSQL 17), applies all 75 SQL migrations, seeds 200 synthetic contacts, 1 conversation, and 100 synthetic messages, and measures authenticated `/api/auth/session` load plus end-to-end PostgreSQL `LISTEN/NOTIFY` SSE fan-out (`GET /api/realtime`) at `1`, `10`, `50`, and `100` simultaneous subscribers.
 7. Removes only its own temporary files, container, and benchmark Docker images on exit.
 
 ## Summary of Measured Results

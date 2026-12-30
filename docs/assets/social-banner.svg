@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="WACRM Bun — Self-Hosted WhatsApp CRM on Bun 1.5 and PostgreSQL 17">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" rx="24" fill="url(#bg)"/>
+  <circle cx="1120" cy="110" r="220" fill="#10b981" fill-opacity="0.08"/>
+  <circle cx="180" cy="560" r="240" fill="#3b82f6" fill-opacity="0.07"/>
+
+  <!-- Top Pill -->
+  <rect x="80" y="76" width="330" height="38" rx="19" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-opacity="0.45"/>
+  <text x="245" y="100" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#6ee7b7">OPEN SOURCE · MIT LICENSE · ZERO SUPABASE</text>
+
+  <!-- Title -->
+  <text x="80" y="210" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="76" font-weight="800" fill="#f8fafc" letter-spacing="-1.5">WACRM <tspan fill="url(#accent)">Bun</tspan></text>
+  <text x="80" y="266" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="28" font-weight="500" fill="#cbd5e1">Self-Hosted WhatsApp Business CRM on Bun 1.5 + PostgreSQL 17</text>
+  <text x="80" y="306" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="20" fill="#94a3b8">Shared Inbox · Contacts · Sales Pipelines · Broadcasts · No-Code Automations · AI Replies · MCP</text>
+
+  <!-- Metric Cards -->
+  <g transform="translate(80, 366)">
+    <rect x="0" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
+    <text x="24" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">IDLE APP MEMORY</text>
+    <text x="24" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">88.1 MB</text>
+    <text x="24" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">146 MB whole stack w/ PG17</text>
+
+    <rect x="286" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
+    <text x="310" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">HEALTH THROUGHPUT</text>
+    <text x="310" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">2,060 rps</text>
+    <text x="310" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">100 users · 0% errors · real PG17</text>
+
+    <rect x="572" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
+    <text x="596" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">SSE REALTIME (100 USERS)</text>
+    <text x="596" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">11.4 ms</text>
+    <text x="596" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">p50 · 100% delivery via NOTIFY</text>
+
+    <rect x="858" y="0" width="262" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
+    <text x="882" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">CLEAN INSTALL</text>
+    <text x="882" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">243 ms</text>
+    <text x="882" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">34.7x faster than npm ci</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="80" y="564" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" fill="#94a3b8">Next.js 16  ·  React 19  ·  Bun 1.5 (Bun.SQL)  ·  PostgreSQL 17 + pgvector  ·  Docker Compose</text>
+</svg>

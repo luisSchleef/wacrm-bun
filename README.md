@@ -1,231 +1,226 @@
-# wacrm — open-source WhatsApp CRM
-
-> Free, MIT-licensed, self-hosted CRM for WhatsApp® — shared inbox,
-> contacts, sales pipelines, broadcasts, and no-code automations on the
-> official WhatsApp Business API. Fork it, brand it, host it.
-
-**[Install it in 15 minutes: setup guide](https://fabulacrm.tech/docs/getting-started?utm_source=github&utm_medium=readme)**
-
-**Don't want to run a server?** [Fabula CRM](https://fabulacrm.tech/pricing?utm_source=github&utm_medium=readme&utm_content=managed) is the managed version. Free trial for 14 days, no card needed, then from €29 a month.
-
-**Website and docs: [fabulacrm.tech](https://fabulacrm.tech?utm_source=github&utm_medium=readme)** (formerly wacrm.tech) ·
-[Docs](https://fabulacrm.tech/docs?utm_source=github&utm_medium=readme) ·
-[Compare with Kommo, Trengo, Chatwoot and others](https://fabulacrm.tech/alternatives?utm_source=github&utm_medium=readme) ·
-[Guides](https://fabulacrm.tech/blog?utm_source=github&utm_medium=readme)
-
 <p align="center">
-  <a href="https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST">
-    <img src="./.github/assets/hostinger-deploy.png" alt="Ship your Node.js app in one click — Deploy to Hostinger" width="900">
-  </a>
+  <img src="./docs/assets/social-banner.svg" alt="WACRM Bun — Self-Hosted WhatsApp CRM on Bun 1.5 and PostgreSQL 17" width="920" />
 </p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-violet.svg)](./LICENSE)
-[![CI](https://github.com/ArnasDon/wacrm/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnasDon/wacrm/actions/workflows/ci.yml)
-[![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3ecf8e?logo=supabase)](https://supabase.com)
-[![Stars](https://img.shields.io/github/stars/ArnasDon/wacrm?style=social)](https://github.com/ArnasDon/wacrm/stargazers)
-[![Deploy on Hostinger](https://img.shields.io/badge/Deploy_on-Hostinger-673DE6?logo=hostinger&logoColor=white)](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST)
+<p align="center">
+  <strong>English</strong> · <a href="./README.es.md">Español</a>
+</p>
 
-This repo is the product — clone or fork it to run your own CRM. The
-website, self-host docs and comparison guides are at
-[fabulacrm.tech](https://fabulacrm.tech?utm_source=github&utm_medium=readme)
-(Fabula CRM, formerly wacrm.tech).
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-10b981.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Bun-1.5%2B-f9f1e1?logo=bun&logoColor=000" alt="Bun 1.5+" />
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-336791?logo=postgresql&logoColor=white" alt="PostgreSQL 17 + pgvector" />
+  <img src="https://img.shields.io/badge/Supabase-Not%20Required-10b981" alt="No Supabase Required" />
+</p>
 
-> **Not to be confused with** the WACRM Chrome extension, the WACRM
-> Shopify app or wacrm.net. Those are separate products with a similar
-> name; this project is the open-source one at fabulacrm.tech.
+# WACRM Bun
 
-## How wacrm compares
+**Self-hosted, MIT-licensed WhatsApp Business CRM powered by Bun 1.5, Next.js 16, and standalone PostgreSQL 17 (`pgvector`).**
 
-|                       | wacrm                             | Hosted WhatsApp CRMs (Kommo, Trengo, respond.io, WATI) |
-| --------------------- | --------------------------------- | ------------------------------------------------------ |
-| Licence               | MIT, free                         | Proprietary subscription                               |
-| Where your data lives | Your own Supabase project         | The vendor's cloud                                     |
-| Per-seat fees         | None                              | Usually per seat or per plan tier                      |
-| WhatsApp connection   | Official Business API (Cloud API) | Official Business API                                  |
-| Public API            | Included                          | Often limited to higher plans                          |
+WACRM Bun is a standalone Bun + PostgreSQL 17 edition of [ArnasDon/wacrm](https://github.com/ArnasDon/wacrm). It removes the Supabase platform dependency (no GoTrue, PostgREST, Kong, Supabase Realtime, or Supabase Storage required) and replaces it with native `Bun.SQL`, HTTP-only signed sessions, PostgreSQL `LISTEN/NOTIFY` SSE realtime, local private media storage, and native Bun tooling (`bun test`, `bun lint`, `bun fmt`, `bun check`).
 
-Detailed, sourced head-to-heads, including where each competitor is
-the better pick: [wacrm vs Kommo](https://fabulacrm.tech/blog/wacrm-vs-kommo?utm_source=github&utm_medium=readme) ·
-[vs Trengo](https://fabulacrm.tech/blog/wacrm-vs-trengo?utm_source=github&utm_medium=readme) ·
-[vs Chatwoot](https://fabulacrm.tech/blog/wacrm-vs-chatwoot?utm_source=github&utm_medium=readme) ·
-[vs respond.io](https://fabulacrm.tech/blog/wacrm-vs-respond-io?utm_source=github&utm_medium=readme) ·
-[vs WATI](https://fabulacrm.tech/blog/wacrm-vs-wati?utm_source=github&utm_medium=readme) ·
-[vs Interakt](https://fabulacrm.tech/blog/wacrm-vs-interakt?utm_source=github&utm_medium=readme) ·
-[best open-source WhatsApp CRMs](https://fabulacrm.tech/blog/best-open-source-whatsapp-crm?utm_source=github&utm_medium=readme)
+> **Note:** Not affiliated with the WACRM Chrome extension, Shopify app, or hosted SaaS offerings. This repository is a self-hosted open-source fork preserving upstream MIT licensing and attribution.
 
-## What you get out of the box
+---
 
-- **Shared inbox** on the official WhatsApp Business API — multiple
-  agents working one number, per-conversation assignment, status, and
-  notes.
-- **Contacts + tags + custom fields**, CSV import, deduplication.
-- **Sales pipelines** (Kanban) with deals linked to conversations.
-- **Broadcasts** with Meta-approved templates, delivery + read
-  tracking, per-recipient variable substitution.
-- **No-code automations** — triggers on inbound messages, new
-  contacts, keywords, or schedule; conditional branches, waits,
-  tags, webhooks. Visual builder.
-- **AI reply assistant** — bring your own OpenAI or Anthropic key
-  (stored encrypted; no per-seat AI fee, your data stays yours).
-  One-click AI-drafted replies in the inbox, plus an optional
-  auto-reply bot with a per-conversation cap and clean human handoff.
-  Add a **knowledge base** (FAQs, policies, product docs) and it
-  answers from your own content — hybrid retrieval (Postgres full-text,
-  or semantic pgvector when an embeddings key is set).
-- **Real-time dashboard** — response times, daily volume, pipeline
-  value, cross-module activity feed.
-- **Team accounts** — invite teammates by link, role-based access
-  (owner / admin / agent / viewer), ownership transfer. Every install
-  is account-scoped, so one shared inbox can be staffed by a whole
-  team. Solo use stays single-user with zero setup.
-- **Account management** — email, password, avatar, global sign-out.
-- **Public REST API** (`/api/v1`) with scoped, revocable API keys —
-  build your own automations on top of your CRM. See
-  [docs/public-api.md](./docs/public-api.md).
-- **MCP server** — drive your CRM from Claude, Cursor, and other AI
-  assistants over the [Model Context Protocol](https://modelcontextprotocol.io).
-  Read-only by default, opt-in writes. See [docs/mcp.md](./docs/mcp.md)
-  (server in [`mcp-server/`](./mcp-server)).
+## Screenshots
 
-## Why fork this?
+<p align="center">
+  <img src="./docs/assets/screenshot-login.png" alt="WACRM Bun Login" width="48%" />
+  <img src="./docs/assets/screenshot-dashboard.png" alt="WACRM Bun Dashboard" width="48%" />
+</p>
+<p align="center">
+  <img src="./docs/assets/screenshot-inbox.png" alt="WACRM Bun Shared Inbox" width="96%" />
+</p>
 
-This is a **template**, not a product. Forking means you get:
+---
 
-- **Full ownership** — your code, your Supabase project, your domain,
-  your data. No SaaS lock-in, no seat pricing, no trust dance.
-- **Full customisation** — add the fields your team needs, remove the
-  modules you don't, redesign anything. The stack is boring on
-  purpose (Next.js + Supabase + Tailwind) so the learning curve is
-  short.
-- **Zero ops to start** — [Hostinger](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST)
-  Managed Node.js deploys a fork in a few clicks. No Docker, no
-  Kubernetes, no infra team needed.
-  ([See below ↓](#-deploy-on-hostinger-recommended))
-- **Real security primitives** — token encryption (AES-256-GCM), RLS
-  on every table, HMAC-verified webhooks, CSP, rate limiting, CI
-  typecheck/build on every PR.
+## Features
 
-Not a framework. Not an SDK. A concrete, working CRM you can stand up
-in an afternoon and make yours.
+- **Shared WhatsApp Inbox** — Multi-agent inbox on the official Meta WhatsApp Cloud API with assignment, statuses, internal notes, media attachments, reactions, and live SSE updates.
+- **Contacts, Tags & Custom Fields** — Deduplication, custom fields, tag filtering, and CSV import.
+- **Sales Pipelines (Kanban)** — Deals linked directly to contacts and conversations with analytics.
+- **Template Broadcasts** — Meta-approved templates, variable substitution, delivery/read tracking, and resumable runs.
+- **No-Code Automations & Flows** — Visual node builder with inbound triggers, keyword matching, conditional branches, wait steps, tags, and outbound webhooks.
+- **AI Reply Assistant & Knowledge Base** — Bring your own OpenAI, Anthropic, or OpenAI-compatible key (encrypted with AES-256-GCM). Supports hybrid full-text + `pgvector` semantic retrieval and human handoff.
+- **Team Accounts & RBAC** — Owner, admin, agent, and viewer roles, invite links, PostgreSQL Row-Level Security (RLS), and ownership transfer.
+- **Public REST API (`/api/v1`) & MCP Server** — Scoped, revocable API keys ([`docs/public-api.md`](./docs/public-api.md)) and an included Model Context Protocol server ([`docs/mcp.md`](./docs/mcp.md), [`mcp-server/`](./mcp-server)).
+- **Multilingual UI** — English (`en`), Spanish (`es`), Brazilian Portuguese (`pt`), and Korean (`ko`).
 
-## Quick start
+---
 
-Requires [Bun](https://bun.sh) 1.5+ and PostgreSQL 17 with `pgvector` (or Docker Compose).
+## Comparison
+
+| Capability       | WACRM Bun (This Repo)                            | Upstream WACRM (`f39a639`)                   | Hosted SaaS CRMs |
+| ---------------- | ------------------------------------------------ | -------------------------------------------- | ---------------- |
+| License          | MIT (self-hosted)                                | MIT (self-hosted)                            | Proprietary      |
+| Runtime          | Bun 1.5 (`Bun.SQL`)                              | Node.js 22                                   | Vendor cloud     |
+| Database & Infra | 1 container (`pgvector/pgvector:pg17`)           | Supabase Cloud or 10+ self-hosted containers | Vendor-managed   |
+| Realtime         | Native PostgreSQL `LISTEN/NOTIFY` → SSE          | Supabase Realtime                            | Vendor-managed   |
+| Media Storage    | Local private disk + HMAC-signed URLs            | Supabase Storage                             | Vendor-managed   |
+| Auth & Sessions  | Native PostgreSQL + Argon2id + HTTP-only cookies | Supabase GoTrue                              | Vendor-managed   |
+| Tooling          | Native `bun test` / `lint` / `fmt` / `check`     | Vitest / ESLint / Prettier / `tsc`           | N/A              |
+| Per-seat Fees    | None                                             | None                                         | Per seat / tier  |
+
+---
+
+## Controlled Benchmarks
+
+All benchmarks were executed on the same environment (Node.js `v26.15.0`, Bun `1.5.0`, Docker `29.10.2`) using synthetic data and isolated local resources. See [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md) and [`benchmarks/results.json`](./benchmarks/results.json) for full methodology, reproduction commands, and fairness disclosures.
+
+> **Fairness note:** Upstream `f39a639` and `e9f5cfa` ran against a local in-memory HTTP mock of Supabase PostgREST/GoTrue (representing an app-only lower bound without real Supabase stack overhead), while `40bf113` (Bun + PostgreSQL 17) ran end-to-end against a real `pgvector/pgvector:pg17` container.
+
+### Developer Tooling
+
+<p align="center">
+  <img src="./docs/benchmarks/tooling-times.svg" alt="Developer Tooling Duration Benchmark" width="820" />
+</p>
+
+### Startup, App Memory (RSS), and Docker Image Size
+
+<p align="center">
+  <img src="./docs/benchmarks/runtime-memory-startup.svg" alt="Startup, Memory, and Docker Image Size Benchmark" width="820" />
+</p>
+
+### HTTP Throughput & SSE Realtime Scaling
+
+<p align="center">
+  <img src="./docs/benchmarks/http-throughput-login.svg" alt="HTTP Throughput on GET /login" width="820" />
+</p>
+
+<p align="center">
+  <img src="./docs/benchmarks/realtime-sse-scaling.svg" alt="SSE Realtime Scaling on Bun + PostgreSQL 17" width="820" />
+</p>
+
+Reproduce locally:
 
 ```bash
-git clone https://github.com/<your-username>/wacrm.git
-cd wacrm
-bun install
-cp .env.example .env.local   # fill in DATABASE_URL, AUTH_SECRET, ENCRYPTION_KEY, META_APP_SECRET
-bun run db:migrate
+bun benchmarks/run-benchmarks.mts
+bun benchmarks/generate-charts.mts
+```
+
+---
+
+## Quick Start
+
+### Option A: Docker-Only (Recommended — No Bun or Node Required)
+
+```bash
+git clone https://github.com/luisSchleef/wacrm-bun.git
+cd wacrm-bun
+./scripts/setup-docker.sh
+```
+
+`./scripts/setup-docker.sh` safely creates `.env.local` (`chmod 600`), generates random `POSTGRES_PASSWORD`, `AUTH_SECRET`, `ENCRYPTION_KEY`, and `AUTOMATION_CRON_SECRET` without clobbering existing values, builds and starts PostgreSQL 17 + WACRM, runs SQL migrations automatically, and waits for `GET /api/health` to report `200 OK`.
+
+Open <http://127.0.0.1:3000>.
+
+To run prebuilt multi-arch GHCR images without building locally:
+
+```bash
+./scripts/setup-docker.sh --ghcr
+```
+
+See [`docs/docker.md`](./docs/docker.md) for reverse-proxy headers, port binding, backups, and cron setup.
+
+### Option B: Local Bun Development
+
+Requires **Bun 1.5+** and **PostgreSQL 17 with `pgvector`**.
+
+```bash
+git clone https://github.com/luisSchleef/wacrm-bun.git
+cd wacrm-bun
+bun install --frozen-lockfile
+bun run setup
 bun run dev
 ```
 
-Open <http://localhost:3000>. You'll be redirected to `/login` (or
-`/dashboard` if already signed in).
+`bun run setup` generates missing secrets in `.env.local` (idempotent, `chmod 600`) and applies `db/migrations/*.sql` if PostgreSQL is reachable.
 
-The UI ships in English, Korean, Brazilian Portuguese and Spanish — set
-`NEXT_PUBLIC_APP_LOCALE` to `en`, `ko`, `pt` or `es` in `.env.local`
-(catalogues live in `messages/`).
+---
 
-Prefer containers? See [docs/docker.md](./docs/docker.md) for the
-Dockerfile + Docker Compose setup.
+## Architecture
 
-## 🚀 Deploy on Hostinger (recommended)
+```text
+Browser / Agents
+   │  HTTPS + HTTP-only Session Cookie + SSE (/api/realtime)
+   ▼
+Next.js 16 (App Router) on Bun 1.5 Standalone Server
+   ├── Auth & Sessions (Argon2id + PostgreSQL sessions)
+   ├── Data Layer (Bun.SQL + PostgreSQL RLS + SQL RPCs)
+   ├── Realtime Hub (PostgreSQL LISTEN/NOTIFY → SSE fan-out)
+   ├── Private Media Storage (Disk volume + HMAC-signed URLs)
+   ├── Public REST API (/api/v1) & MCP Server (mcp-server/)
+   └── Outbound / Inbound Integrations
+         ├── Meta WhatsApp Cloud API (HMAC-SHA256 verified webhooks)
+         └── Optional AI Providers (OpenAI / Anthropic / OpenAI-compatible)
+   │
+   ▼
+PostgreSQL 17 + pgvector (75 SQL migrations in db/migrations/)
+```
 
-<p align="center">
-  <a href="https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST">
-    <img src="./.github/assets/hostinger-deploy.png" alt="Ship your Node.js app in one click — Deploy to Hostinger" width="1000">
-  </a>
-</p>
-<p align="center">
-  <a href="https://fabulacrm.tech/docs/deployment-hostinger?utm_source=github&amp;utm_medium=readme">
-    <img src="https://img.shields.io/badge/Step--by--step_guide-fabulacrm.tech%2Fdocs-111?style=for-the-badge" alt="Step-by-step guide" height="44">
-  </a>
-</p>
+---
 
-**wacrm is built to run on [Hostinger](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST).**
-It's the path we test, document, and recommend — and the fastest way
-to get a production-grade CRM live without owning a VPS or a
-Kubernetes cluster.
+## Meta WhatsApp Business API Setup
 
-### Why Hostinger?
+1. Create a Meta App at [developers.facebook.com](https://developers.facebook.com/) with the **WhatsApp** product enabled.
+2. Copy your **App Secret** (App Settings → Basic) into `META_APP_SECRET` in `.env.local` and restart the app.
+3. In WACRM **Settings → WhatsApp**, enter your **Phone Number ID**, **WABA ID**, **Permanent System User Access Token**, and choose a **Verify Token**.
+4. Configure the Meta Webhook callback URL to `https://<your-domain>/api/whatsapp/webhook` with the same Verify Token and subscribe to `messages`.
 
-|                                     |                                                                                                                                                                                                                                                    |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One-click Git deploy**            | Import the repo, push to `main`, Hostinger builds and ships it. No SSH, no Docker, no CI to wire up — this repo's own `main` deploys this way.                                                                                                     |
-| **Managed Node.js**                 | Next.js 16 (App Router, server actions, ISR) runs out of the box on [Premium, Business, and Cloud](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST) shared plans. You don't manage Node versions, processes, or reverse proxies. |
-| **Free SSL + free domain**          | Automatic Let's Encrypt on your custom domain (or a free one included with annual plans). HTTPS is on by default — required for the WhatsApp Business webhook.                                                                                     |
-| **Global CDN + LiteSpeed**          | Static assets cached at the edge, dynamic routes served from LiteSpeed. Snappy dashboards out of the box, no Cloudflare setup required.                                                                                                            |
-| **Env vars + logs in hPanel**       | Set the Supabase keys, `ENCRYPTION_KEY` and `META_APP_SECRET` from the panel, or import your local `.env` file there. Nothing secret goes in the repo. Live application logs in the same UI.                                                       |
-| **DDoS protection + daily backups** | Built-in, no add-ons. The webhook endpoint is a public target — having protection at the edge matters.                                                                                                                                             |
-| **Cheaper than a VPS**              | Plans start at a few dollars a month — order-of-magnitude less than a comparable managed Node.js host, and you don't pay extra for the database (that's Supabase).                                                                                 |
-| **24/7 human support**              | Live chat support in 20+ languages — useful when your CRM is the thing your team relies on to talk to customers.                                                                                                                                   |
+Additional guides:
 
-### The one-minute version
+- [`docs/multi-waba.md`](./docs/multi-waba.md) — Connecting multiple WABAs / Meta Apps
+- [`docs/whatsapp-connection-troubleshooting.md`](./docs/whatsapp-connection-troubleshooting.md) — Diagnosing Meta API errors
+- [`docs/encryption-key-rotation.md`](./docs/encryption-key-rotation.md) — Rotating `ENCRYPTION_KEY` safely
+- [`docs/auth-emails.md`](./docs/auth-emails.md) — Confirmation and password-reset email webhooks
 
-1. **Fork** this repo on GitHub.
-2. In **hPanel → Websites → Create site**, pick **Web App** and
-   import your fork. Hostinger detects Next.js and Node 22.
-3. Add your Supabase + Meta env vars on the **Review build settings**
-   screen.
-4. Click **Deploy**. A test deploy of `main` went live in 1 minute.
-   Every push to `main` after that redeploys.
+---
 
-Full walkthrough with screenshots:
-**[fabulacrm.tech/docs/deployment-hostinger](https://fabulacrm.tech/docs/deployment-hostinger?utm_source=github&utm_medium=readme)**.
+## Migrating from Upstream Supabase WACRM
 
-> _Note: wacrm is MIT-licensed and runs anywhere Node.js does
-> (Vercel, Railway, your own VPS). Hostinger is recommended, not
-> required._
+If you already run upstream WACRM on Supabase, use the built-in migration script to import users, domain tables, and private Storage files into standalone PostgreSQL 17:
 
-## Documentation
+```bash
+bun run db:import-supabase
+```
 
-Full self-host documentation — Supabase migrations, WhatsApp Business
-API config, and production deploy — lives at
-**[fabulacrm.tech/docs](https://fabulacrm.tech/docs?utm_source=github&utm_medium=readme)**.
+Full step-by-step guide, verification queries, and rollback instructions: [`docs/migration-from-supabase.md`](./docs/migration-from-supabase.md).
 
-Key pages:
+---
 
-- [Getting started](https://fabulacrm.tech/docs/getting-started?utm_source=github&utm_medium=readme)
-- [Supabase setup](https://fabulacrm.tech/docs/supabase-setup?utm_source=github&utm_medium=readme)
-- [WhatsApp setup](https://fabulacrm.tech/docs/whatsapp-setup?utm_source=github&utm_medium=readme)
-- [Environment variables](https://fabulacrm.tech/docs/environment-variables?utm_source=github&utm_medium=readme)
-- [Deploy on Hostinger](https://fabulacrm.tech/docs/deployment-hostinger?utm_source=github&utm_medium=readme)
-- [Architecture](https://fabulacrm.tech/docs/architecture?utm_source=github&utm_medium=readme)
-- [Troubleshooting](https://fabulacrm.tech/docs/troubleshooting?utm_source=github&utm_medium=readme)
-- [WhatsApp connection troubleshooting](./docs/whatsapp-connection-troubleshooting.md)
-  — what each "Save Configuration" error means, and the Meta code /
-  trace id to quote to Meta support
-- [Several WABAs on one deployment](./docs/multi-waba.md) — one Meta
-  App or several; how `META_APP_SECRET` takes a comma-separated list
-- [Rotating the encryption key](./docs/encryption-key-rotation.md) —
-  add a newer key with `ENCRYPTION_KEYS`, re-encrypt stored secrets
-  with `bun run secrets:reencrypt`, then retire the old key
-- [Migrating from Supabase](./docs/migration-from-supabase.md) —
-  import existing users, domain tables, and private Storage files into
-  standalone PostgreSQL 17 with verification and rollback steps
-- [Auth emails](./docs/auth-emails.md) — how `/auth/callback`,
-  `AUTH_REQUIRE_EMAIL_CONFIRMATION`, and `AUTH_EMAIL_WEBHOOK_URL` handle
-  confirmation and password-reset links
+## Development & Testing
 
-## Stack
+| Command                           | Description                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `bun run dev`                     | Start Next.js 16 dev server on Bun                                                          |
+| `bun run build`                   | Production build (`next build`)                                                             |
+| `bun run test`                    | Run unit/integration tests with native `bun test`                                           |
+| `bun run test:e2e`                | Run isolated Playwright Chromium E2E suite ([`docs/e2e-testing.md`](./docs/e2e-testing.md)) |
+| `bun run lint`                    | Native `bun lint` (zero warnings enforced)                                                  |
+| `bun run typecheck`               | Native `bun check` across TypeScript files                                                  |
+| `bun run format` / `format:check` | Native `bun fmt`                                                                            |
+| `bun run db:migrate`              | Apply SQL migrations idempotently                                                           |
 
-- **Runtime** — Bun 1.5 (`Bun.SQL`, `bun.lock`, `bun --bun` scripts, standalone Bun server).
-- **App** — Next.js 16 (App Router), React 19, TypeScript, Tailwind v4.
-- **Data** — PostgreSQL 17 + `pgvector` (RLS, SQL RPCs, `LISTEN/NOTIFY` SSE realtime, native sessions, private disk storage).
-- **WhatsApp** — Meta Cloud API (official WhatsApp Business API).
+MCP server (`mcp-server/`):
 
-## Contributing
+```bash
+cd mcp-server && bun install --frozen-lockfile && bun run typecheck && bun run build
+```
 
-This is a template, not a collaborative product — the expected flow is
-fork → customise → deploy, **not** upstream contribution. Bug reports
-and security issues are welcome; feature PRs often belong in your fork
-rather than here. Details in
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) and
-[`.github/SECURITY.md`](./.github/SECURITY.md).
+---
 
-## License
+## Roadmap
 
-[MIT](./LICENSE). Fork it, brand it, host it.
+- Multi-arch (`linux/amd64`, `linux/arm64`) automated GHCR container releases on version tags.
+- Optional S3-compatible object storage adapter alongside local disk storage.
+- Built-in Prometheus/OpenTelemetry metrics endpoint for larger self-hosted deployments.
+- Automated PostgreSQL backup helper script for Docker Compose deployments.
+
+---
+
+## Credits & License
+
+- **Upstream project:** Built on [wacrm](https://github.com/ArnasDon/wacrm) by **Arnas Donauskas**, preserving full upstream commit history and copyright.
+- **License:** [MIT License](./LICENSE).

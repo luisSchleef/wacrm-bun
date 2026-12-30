@@ -1,0 +1,226 @@
+<p align="center">
+  <img src="./docs/assets/social-banner.svg" alt="WACRM Bun — CRM de WhatsApp autoalojado en Bun 1.5 y PostgreSQL 17" width="920" />
+</p>
+
+<p align="center">
+  <a href="./README.md">English</a> · <strong>Español</strong>
+</p>
+
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-10b981.svg" alt="Licencia: MIT" /></a>
+  <img src="https://img.shields.io/badge/Bun-1.5%2B-f9f1e1?logo=bun&logoColor=000" alt="Bun 1.5+" />
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-336791?logo=postgresql&logoColor=white" alt="PostgreSQL 17 + pgvector" />
+  <img src="https://img.shields.io/badge/Supabase-No%20requerido-10b981" alt="Sin Supabase" />
+</p>
+
+# WACRM Bun
+
+**CRM autoalojado de código abierto (licencia MIT) para WhatsApp Business API, impulsado por Bun 1.5, Next.js 16 y PostgreSQL 17 (`pgvector`) independiente.**
+
+WACRM Bun es la edición independiente con Bun + PostgreSQL 17 de [ArnasDon/wacrm](https://github.com/ArnasDon/wacrm). Elimina por completo la dependencia de Supabase (sin GoTrue, PostgREST, Kong, Supabase Realtime ni Supabase Storage) y la reemplaza por `Bun.SQL` nativo, sesiones firmadas HTTP-only, tiempo real vía PostgreSQL `LISTEN/NOTIFY` + SSE, almacenamiento privado local en disco y herramientas nativas de Bun (`bun test`, `bun lint`, `bun fmt`, `bun check`).
+
+> **Nota:** Este proyecto no está afiliado con la extensión WACRM de Chrome, la app de Shopify ni servicios SaaS alojados. Es un fork de código abierto que preserva la licencia MIT y la atribución del proyecto original.
+
+---
+
+## Capturas de pantalla
+
+<p align="center">
+  <img src="./docs/assets/screenshot-login.png" alt="Inicio de sesión de WACRM Bun" width="48%" />
+  <img src="./docs/assets/screenshot-dashboard.png" alt="Panel principal de WACRM Bun" width="48%" />
+</p>
+<p align="center">
+  <img src="./docs/assets/screenshot-inbox.png" alt="Bandeja compartida de WACRM Bun" width="96%" />
+</p>
+
+---
+
+## Funcionalidades principales
+
+- **Bandeja compartida de WhatsApp** — Múltiples agentes en la API oficial de WhatsApp Business (Meta Cloud API) con asignación, estados, notas internas, adjuntos multimedia, reacciones y actualizaciones SSE en vivo.
+- **Contactos, etiquetas y campos personalizados** — Deduplicación por teléfono, campos personalizados, filtrado por etiquetas e importación CSV.
+- **Pipelines de ventas (Kanban)** — Negocios vinculados a contactos y conversaciones con analíticas.
+- **Difusiones (Broadcasts)** — Plantillas aprobadas por Meta, sustitución de variables, seguimiento de entrega/lectura y reanudación.
+- **Automatizaciones y flujos sin código** — Constructor visual con disparadores de mensajes entrantes, palabras clave, ramas condicionales, esperas, etiquetas y webhooks salientes.
+- **Asistente de respuestas con IA y base de conocimiento** — Usa tu propia clave de OpenAI, Anthropic o proveedor compatible con OpenAI (cifrada con AES-256-GCM). Soporta búsqueda híbrida de texto completo + semántica con `pgvector` y traspaso a humano.
+- **Cuentas de equipo y control de acceso (RBAC)** — Roles propietario, administrador, agente y lector, enlaces de invitación, Row-Level Security (RLS) en PostgreSQL y transferencia de propiedad.
+- **API REST pública (`/api/v1`) y servidor MCP** — Claves API revocables con permisos granulares ([`docs/public-api.md`](./docs/public-api.md)) y servidor Model Context Protocol incluido ([`docs/mcp.md`](./docs/mcp.md), [`mcp-server/`](./mcp-server)).
+- **Interfaz multilingüe** — Español (`es`), inglés (`en`), portugués de Brasil (`pt`) y coreano (`ko`).
+
+---
+
+## Comparativa
+
+| Capacidad             | WACRM Bun (Este repo)                            | WACRM original (`f39a639`)         | CRMs SaaS alojados |
+| --------------------- | ------------------------------------------------ | ---------------------------------- | ------------------ |
+| Licencia              | MIT (autoalojado)                                | MIT (autoalojado)                  | Propietaria        |
+| Runtime               | Bun 1.5 (`Bun.SQL`)                              | Node.js 22                         | Nube del proveedor |
+| Base de datos e infra | 1 contenedor (`pgvector/pgvector:pg17`)          | Supabase Cloud o 10+ contenedores  | Gestionada         |
+| Tiempo real           | PostgreSQL `LISTEN/NOTIFY` → SSE nativo          | Supabase Realtime                  | Gestionado         |
+| Almacenamiento        | Disco local privado + URLs firmadas HMAC         | Supabase Storage                   | Gestionado         |
+| Autenticación         | PostgreSQL nativo + Argon2id + cookies HTTP-only | Supabase GoTrue                    | Gestionada         |
+| Herramientas dev      | `bun test` / `lint` / `fmt` / `check` nativos    | Vitest / ESLint / Prettier / `tsc` | N/A                |
+| Costo por usuario     | Ninguno                                          | Ninguno                            | Por asiento / plan |
+
+---
+
+## Benchmarks controlados
+
+Todas las pruebas se ejecutaron en el mismo entorno (Node.js `v26.15.0`, Bun `1.5.0`, Docker `29.10.2`) con datos sintéticos y recursos locales aislados. Consulta [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md) y [`benchmarks/results.json`](./benchmarks/results.json) para metodología completa, comandos de reproducción y limitaciones.
+
+> **Nota de equidad:** Los commits `f39a639` y `e9f5cfa` se midieron contra un mock HTTP local en memoria de Supabase PostgREST/GoTrue (límite inferior solo de la app, sin la sobrecarga del stack completo de Supabase), mientras que `40bf113` (Bun + PostgreSQL 17) corrió de extremo a extremo contra un contenedor real de `pgvector/pgvector:pg17`.
+
+### Herramientas de desarrollo
+
+<p align="center">
+  <img src="./docs/benchmarks/tooling-times.svg" alt="Benchmark de herramientas de desarrollo" width="820" />
+</p>
+
+### Arranque, memoria RAM (RSS) y tamaño de imagen Docker
+
+<p align="center">
+  <img src="./docs/benchmarks/runtime-memory-startup.svg" alt="Benchmark de arranque, memoria y tamaño Docker" width="820" />
+</p>
+
+### Rendimiento HTTP y escalado SSE en tiempo real
+
+<p align="center">
+  <img src="./docs/benchmarks/http-throughput-login.svg" alt="Throughput HTTP en GET /login" width="820" />
+</p>
+
+<p align="center">
+  <img src="./docs/benchmarks/realtime-sse-scaling.svg" alt="Latencia SSE en tiempo real con Bun y PostgreSQL 17" width="820" />
+</p>
+
+Para reproducir los benchmarks localmente:
+
+```bash
+bun benchmarks/run-benchmarks.mts
+bun benchmarks/generate-charts.mts
+```
+
+---
+
+## Inicio rápido
+
+### Opción A: Solo Docker (recomendado — no requiere Bun ni Node)
+
+```bash
+git clone https://github.com/luisSchleef/wacrm-bun.git
+cd wacrm-bun
+./scripts/setup-docker.sh
+```
+
+`./scripts/setup-docker.sh` crea `.env.local` con permisos `chmod 600`, genera secretos criptográficos seguros (`POSTGRES_PASSWORD`, `AUTH_SECRET`, `ENCRYPTION_KEY`, `AUTOMATION_CRON_SECRET`) sin sobrescribir valores existentes, levanta PostgreSQL 17 + WACRM, ejecuta las migraciones SQL automáticamente y espera a que `GET /api/health` responda `200 OK`.
+
+Abre <http://127.0.0.1:3000>.
+
+Para usar imágenes preconstruidas multiarquitectura de GHCR sin compilar localmente:
+
+```bash
+./scripts/setup-docker.sh --ghcr
+```
+
+Consulta [`docs/docker.md`](./docs/docker.md) para cabeceras de proxy inverso, puertos, copias de seguridad y cron.
+
+### Opción B: Desarrollo local con Bun
+
+Requiere **Bun 1.5+** y **PostgreSQL 17 con `pgvector`**.
+
+```bash
+git clone https://github.com/luisSchleef/wacrm-bun.git
+cd wacrm-bun
+bun install --frozen-lockfile
+bun run setup
+bun run dev
+```
+
+`bun run setup` genera secretos faltantes en `.env.local` (idempotente, `chmod 600`) y aplica `db/migrations/*.sql` si PostgreSQL está disponible.
+
+---
+
+## Arquitectura
+
+```text
+Navegador / Agentes
+   │  HTTPS + Cookie de sesión HTTP-only + SSE (/api/realtime)
+   ▼
+Next.js 16 (App Router) sobre servidor standalone de Bun 1.5
+   ├── Autenticación y sesiones (Argon2id + sesiones en PostgreSQL)
+   ├── Capa de datos (Bun.SQL + RLS en PostgreSQL + RPCs SQL)
+   ├── Hub Realtime (PostgreSQL LISTEN/NOTIFY → SSE)
+   ├── Almacenamiento privado (volumen en disco + URLs firmadas HMAC)
+   ├── API REST pública (/api/v1) y servidor MCP (mcp-server/)
+   └── Integraciones
+         ├── Meta WhatsApp Cloud API (webhooks verificados con HMAC-SHA256)
+         └── Proveedores de IA opcionales (OpenAI / Anthropic / compatibles)
+   │
+   ▼
+PostgreSQL 17 + pgvector (75 migraciones SQL en db/migrations/)
+```
+
+---
+
+## Configuración de Meta WhatsApp Business API
+
+1. Crea una app en [developers.facebook.com](https://developers.facebook.com/) y habilita el producto **WhatsApp**.
+2. Copia el **App Secret** (Configuración de la app → Básica) en `META_APP_SECRET` dentro de `.env.local` y reinicia la app.
+3. En WACRM **Configuración → WhatsApp**, ingresa tu **Phone Number ID**, **WABA ID**, **Access Token permanente** y un **Verify Token**.
+4. Configura el Webhook en Meta apuntando a `https://<tu-dominio>/api/whatsapp/webhook` con el mismo Verify Token y suscríbete al campo `messages`.
+
+Guías adicionales:
+
+- [`docs/multi-waba.md`](./docs/multi-waba.md) — Múltiples cuentas WABA / apps de Meta
+- [`docs/whatsapp-connection-troubleshooting.md`](./docs/whatsapp-connection-troubleshooting.md) — Resolución de errores de Meta API
+- [`docs/encryption-key-rotation.md`](./docs/encryption-key-rotation.md) — Rotación segura de `ENCRYPTION_KEY`
+- [`docs/auth-emails.md`](./docs/auth-emails.md) — Webhooks de correos de confirmación y restablecimiento
+
+---
+
+## Migración desde WACRM en Supabase
+
+Si ya ejecutas la versión original en Supabase, usa el script de importación incluido para migrar usuarios, tablas de dominio y archivos privados a PostgreSQL 17:
+
+```bash
+bun run db:import-supabase
+```
+
+Guía completa, verificación y rollback en [`docs/migration-from-supabase.md`](./docs/migration-from-supabase.md).
+
+---
+
+## Desarrollo y pruebas
+
+| Comando                           | Descripción                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| `bun run dev`                     | Servidor de desarrollo Next.js 16 en Bun                                                   |
+| `bun run build`                   | Compilación de producción (`next build`)                                                   |
+| `bun run test`                    | Pruebas unitarias e integración con `bun test` nativo                                      |
+| `bun run test:e2e`                | Suite E2E aislada con Playwright Chromium ([`docs/e2e-testing.md`](./docs/e2e-testing.md)) |
+| `bun run lint`                    | Linter nativo `bun lint` (cero advertencias)                                               |
+| `bun run typecheck`               | Verificación de tipos nativa con `bun check`                                               |
+| `bun run format` / `format:check` | Formateo nativo con `bun fmt`                                                              |
+| `bun run db:migrate`              | Aplica migraciones SQL de forma idempotente                                                |
+
+Servidor MCP (`mcp-server/`):
+
+```bash
+cd mcp-server && bun install --frozen-lockfile && bun run typecheck && bun run build
+```
+
+---
+
+## Hoja de ruta (Roadmap)
+
+- Publicación automatizada de imágenes multiarquitectura (`linux/amd64`, `linux/arm64`) en GHCR por etiqueta de versión.
+- Adaptador opcional de almacenamiento S3-compatible junto al almacenamiento local en disco.
+- Endpoint opcional de métricas Prometheus/OpenTelemetry para despliegues de mayor escala.
+- Script auxiliar de respaldo automatizado de PostgreSQL para despliegues con Docker Compose.
+
+---
+
+## Créditos y licencia
+
+- **Proyecto original:** Basado en [wacrm](https://github.com/ArnasDon/wacrm) de **Arnas Donauskas**, preservando el historial original y el copyright.
+- **Licencia:** [MIT License](./LICENSE).
