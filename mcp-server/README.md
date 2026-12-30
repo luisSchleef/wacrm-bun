@@ -102,8 +102,9 @@ the server layers three guards:
 
 ```bash
 bun install
-bun run build      # compile to dist/
-bun run typecheck
+bun run build      # bundle ESM to dist/ with bun build + emit .d.ts declarations
+bun run dev        # rebuild dist/ on file changes with bun build --watch
+bun run typecheck  # native typecheck via bun check
 bun run start      # run the compiled server (needs the env vars)
 ```
 

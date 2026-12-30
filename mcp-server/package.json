@@ -34,9 +34,9 @@
     "README.md"
   ],
   "scripts": {
-    "build": "bun --bun tsc",
+    "build": "bun build src/index.ts --outdir dist --target=node --format=esm --packages=external --sourcemap=linked && bun --bun tsc --emitDeclarationOnly",
     "start": "bun dist/index.js",
-    "dev": "bun --bun tsc --watch",
+    "dev": "bun build src/index.ts --outdir dist --target=node --format=esm --packages=external --sourcemap=linked --watch",
     "typecheck": "bun check",
     "prepublishOnly": "bun run build"
   },
