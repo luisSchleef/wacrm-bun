@@ -305,7 +305,7 @@ async function copyTable(
 
   let inserted = 0;
   let unchanged = 0;
-  let conflicts = 0;
+  const conflicts = 0;
 
   for (const row of rows) {
     const params: unknown[] = [];
@@ -349,7 +349,6 @@ async function copyTable(
     if (existing[0] && existing[0].__digest === row.__digest) {
       unchanged += 1;
     } else {
-      conflicts += 1;
       throw new Error(
         `Data conflict in ${schema}.${table} for ${pk}=${row.__pk}: target already has a conflicting or different row`
       );

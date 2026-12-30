@@ -246,7 +246,9 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      throw new Error(t('lookupCsvContactsFailed', { error: message }));
+      throw new Error(t('lookupCsvContactsFailed', { error: message }), {
+        cause: err,
+      });
     }
 
     const byKey = new Map<string, Contact>();

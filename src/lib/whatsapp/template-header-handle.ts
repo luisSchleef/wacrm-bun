@@ -41,8 +41,8 @@ async function readSample(
     return new Uint8Array(await res.arrayBuffer());
   } catch (err) {
     if (err instanceof ResponseTooLargeError)
-      throw new Error(overLimitMessage(err.maxBytes));
-    throw new Error(unreachableMessage());
+      throw new Error(overLimitMessage(err.maxBytes), { cause: err });
+    throw new Error(unreachableMessage(), { cause: err });
   }
 }
 

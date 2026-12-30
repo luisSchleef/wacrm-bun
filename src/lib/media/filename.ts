@@ -74,10 +74,20 @@ export function extensionForMime(mimeType?: string | null): string {
  * rejects outright. Returns "" when nothing usable survives, so callers
  * can fall through to the next source.
  */
+function stripControlChars(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code >= 0x20 && code !== 0x7f) {
+      out += value[i];
+    }
+  }
+  return out;
+}
+
 export function sanitizeFilename(raw: string): string {
   const basename = raw.split(/[\\/]/).pop() ?? '';
-  const cleaned = basename
-    .replace(/[\u0000-\u001f\u007f]/g, '')
+  const cleaned = stripControlChars(basename)
     .replace(/[<>:"|?*]/g, '_')
     .trim()
     // Leading dots would make the file hidden (and "." / ".." are not names).
@@ -107,7 +117,7 @@ function hasExtension(name: string): boolean {
  * last segment is a bare Meta media-id).
  */
 export function basenameFromUrl(url: string): string {
-  let path = url;
+  let path: string;
   try {
     // Base only matters for the relative-URL case; it's discarded either way.
     path = new URL(url, 'http://media.invalid').pathname;

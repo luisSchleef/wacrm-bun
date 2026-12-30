@@ -121,7 +121,7 @@ export async function generateOpenAiCompatible(
   const { apiKey, model, systemPrompt, messages, timeoutMs, baseUrl } = args;
   const endpoint = normalizeOpenAiCompatibleBaseUrl(baseUrl ?? '');
 
-  let deliverable = false;
+  let deliverable: boolean;
   try {
     deliverable = await isDeliverableUrl(endpoint, {
       allowPrivateHosts: allowedPrivateHosts(),

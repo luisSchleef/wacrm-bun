@@ -274,7 +274,7 @@ async function main(): Promise<number> {
   let fakeServer: FakeExternalServer | null = null;
   let interruptedSignal: NodeJS.Signals | null = null;
   let cleanupError: Error | null = null;
-  let pwCode = 1;
+  let pwCode: number;
   let cleanupPromise: Promise<void> | null = null;
   const activeChildren = new Set<ChildProcess>();
 

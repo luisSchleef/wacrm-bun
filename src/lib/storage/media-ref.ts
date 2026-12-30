@@ -24,7 +24,20 @@ const ACCOUNT_FOLDER = new RegExp(`^account-(${UUID_PATTERN})$`);
 const LEGACY_PUBLIC_URL = new RegExp(
   `^https?://[^/?#]+/storage/v1/object/public/([a-z-]+)/((?:account-)?${UUID_PATTERN}/[^?#]+)(?:[?#].*)?$`
 );
-const UNSAFE_SEGMENT_CHARS = /[\\/\u0000-\u001f\u007f]/;
+function hasUnsafeSegmentChars(segment: string): boolean {
+  for (let i = 0; i < segment.length; i++) {
+    const code = segment.charCodeAt(i);
+    if (
+      code < 0x20 ||
+      code === 0x7f ||
+      segment[i] === '/' ||
+      segment[i] === '\\'
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function isMediaBucket(value: string): value is MediaBucket {
   return (PRIVATE_MEDIA_BUCKETS as readonly string[]).includes(value);
@@ -58,7 +71,7 @@ export function parseMediaObject(
       segment === '' ||
       segment === '.' ||
       segment === '..' ||
-      UNSAFE_SEGMENT_CHARS.test(segment)
+      hasUnsafeSegmentChars(segment)
     ) {
       return null;
     }

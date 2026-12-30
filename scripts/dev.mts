@@ -1,19 +1,24 @@
 #!/usr/bin/env bun
+import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildClient } from './build-client.mts';
-import { startServer } from '../src/server/index.ts';
 
 if (!process.env.NODE_ENV) {
   Object.assign(process.env, { NODE_ENV: 'development' });
 }
 
 const ROOT = resolve(import.meta.dir, '..');
-const manifest = await buildClient();
+await buildClient();
 
-const server = startServer({
-  rootDir: ROOT,
-  manifest,
+// Run the native HTTP server under `bun --watch` so backend route, auth,
+// and server module edits restart automatically. In dev mode, the server
+// also re-reads `dist/client/manifest.json` per HTML request so client SPA
+// rebuilds take effect immediately without a manual restart.
+const serverProc = spawn('bun', ['--watch', 'src/server/index.ts'], {
+  cwd: ROOT,
+  env: { ...process.env, NODE_ENV: 'development' },
+  stdio: 'inherit',
 });
 
 let building = false;
@@ -26,9 +31,7 @@ async function rebuild() {
   }
   building = true;
   try {
-    const next = await buildClient();
-    manifest.js = next.js;
-    manifest.css = next.css;
+    await buildClient();
   } catch (err) {
     console.error('[dev] client rebuild failed:', err);
   } finally {
@@ -49,14 +52,25 @@ const scheduleRebuild = () => {
 };
 
 const watchers = [
-  watch(join(ROOT, 'src'), { recursive: true }, scheduleRebuild),
+  watch(join(ROOT, 'src', 'client'), { recursive: true }, scheduleRebuild),
+  watch(join(ROOT, 'src', 'components'), { recursive: true }, scheduleRebuild),
+  watch(join(ROOT, 'src', 'hooks'), { recursive: true }, scheduleRebuild),
+  watch(join(ROOT, 'src', 'app'), { recursive: true }, scheduleRebuild),
+  watch(join(ROOT, 'src', 'i18n'), { recursive: true }, scheduleRebuild),
   watch(join(ROOT, 'messages'), { recursive: true }, scheduleRebuild),
 ];
 
 const cleanup = () => {
   for (const w of watchers) w.close();
-  server.stop(true);
+  if (serverProc.exitCode === null) {
+    serverProc.kill('SIGTERM');
+  }
   process.exit(0);
 };
 process.once('SIGINT', cleanup);
 process.once('SIGTERM', cleanup);
+
+serverProc.once('exit', (code) => {
+  for (const w of watchers) w.close();
+  process.exit(code ?? 0);
+});
