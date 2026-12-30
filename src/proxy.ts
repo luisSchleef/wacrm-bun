@@ -4,7 +4,7 @@ import {
   verifySessionCookieSignature,
 } from '@/lib/auth/cookie-token';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const rawCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionCookieSignature(rawCookie);
   const user = session ? { id: session.userId } : null;
@@ -53,7 +53,7 @@ export async function middleware(request: NextRequest) {
 
   // Protected pages - redirect to login if not authenticated.
   // Every top-level route under src/app/(dashboard)/ belongs here —
-  // middleware.test.ts reads that directory and fails on a missing one.
+  // proxy.test.ts reads that directory and fails on a missing one.
   const protectedPaths = [
     '/dashboard',
     '/inbox',

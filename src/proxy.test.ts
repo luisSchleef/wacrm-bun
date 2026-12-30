@@ -6,7 +6,7 @@ import {
   SESSION_COOKIE_NAME,
   signSessionCookie,
 } from './lib/auth/cookie-token';
-import { middleware } from './middleware';
+import { proxy } from './proxy';
 
 async function makeValidCookie(
   userId = 'user-1',
@@ -21,21 +21,21 @@ async function makeValidCookie(
 }
 
 beforeEach(() => {
-  process.env.AUTH_SECRET = 'test-middleware-auth-secret-0123456789abcdef';
+  process.env.AUTH_SECRET = 'test-proxy-auth-secret-0123456789abcdef';
 });
 
 afterEach(() => {
   delete process.env.AUTH_SECRET;
 });
 
-describe('middleware — signed session cookies and redirects', () => {
+describe('proxy — signed session cookies and redirects', () => {
   it('redirects a signed-in user off /login to /dashboard', async () => {
     const token = await makeValidCookie('user-1');
     const req = new NextRequest('https://app.test/login', {
       headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
     });
 
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toContain('/dashboard');
@@ -47,7 +47,7 @@ describe('middleware — signed session cookies and redirects', () => {
       headers: { cookie: `${SESSION_COOKIE_NAME}=${expired}` },
     });
 
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toContain('/login');
@@ -60,7 +60,7 @@ describe('middleware — signed session cookies and redirects', () => {
       headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
     });
 
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.headers.get('location')).toContain('/join/abc123');
   });
@@ -71,25 +71,25 @@ describe('middleware — signed session cookies and redirects', () => {
       headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
     });
 
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.headers.get('location')).toBeNull();
   });
 
   it('rejects unauthenticated requests to /api/whatsapp/* with 401 but allows /webhook', async () => {
-    const blocked = await middleware(
+    const blocked = await proxy(
       new NextRequest('https://app.test/api/whatsapp/health')
     );
     expect(blocked.status).toBe(401);
 
-    const webhook = await middleware(
+    const webhook = await proxy(
       new NextRequest('https://app.test/api/whatsapp/webhook')
     );
     expect(webhook.status).toBe(200);
   });
 });
 
-describe('middleware — every dashboard route requires a session', () => {
+describe('proxy — every dashboard route requires a session', () => {
   const dashboardRoutes = readdirSync(join(__dirname, 'app', '(dashboard)'), {
     withFileTypes: true,
   })
@@ -103,7 +103,7 @@ describe('middleware — every dashboard route requires a session', () => {
   it.each(dashboardRoutes)(
     'redirects a signed-out visitor from %s to /login',
     async (route) => {
-      const res = await middleware(new NextRequest(`https://app.test${route}`));
+      const res = await proxy(new NextRequest(`https://app.test${route}`));
 
       expect(res.status).toBe(307);
       expect(new URL(res.headers.get('location')!).pathname).toBe('/login');
