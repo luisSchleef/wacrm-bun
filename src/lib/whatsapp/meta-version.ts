@@ -28,8 +28,10 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 /**
  * Returns the Meta Graph API origin. Defaults to `https://graph.facebook.com`.
- * Accepts `META_API_BASE_URL` when set to an `https:` origin or a loopback
- * `http:` origin (used by local E2E harnesses with a simulated Meta server).
+ * Only accepts `META_API_BASE_URL` when explicitly pointed at a local loopback
+ * `http:` origin (for local E2E testing against a simulated Meta server).
+ * Arbitrary remote hosts (including `https:`) are rejected so bearer tokens
+ * can never be redirected off `graph.facebook.com`.
  */
 export function metaApiOrigin(
   raw: string | undefined = process.env.META_API_BASE_URL
@@ -38,11 +40,10 @@ export function metaApiOrigin(
   if (!value) return DEFAULT_META_API_ORIGIN;
   try {
     const parsed = new URL(value);
-    const isHttps = parsed.protocol === 'https:';
     const isLoopbackHttp =
       parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname);
     if (
-      (!isHttps && !isLoopbackHttp) ||
+      !isLoopbackHttp ||
       parsed.username ||
       parsed.password ||
       parsed.search ||

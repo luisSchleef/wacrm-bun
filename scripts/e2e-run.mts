@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -13,6 +13,20 @@ import { assertSafeDistDir, assertSafeE2ETarget } from '../e2e/support/safety';
 
 const PG_IMAGE = 'pgvector/pgvector:pg17';
 const CWD = process.cwd();
+const WORKSPACE_COPY_ENTRIES = [
+  'src',
+  'public',
+  'messages',
+  'db',
+  'scripts/db-migrate.mts',
+  'scripts/require-bun.mjs',
+  'package.json',
+  'bun.lock',
+  'next.config.ts',
+  'tsconfig.json',
+  'postcss.config.mjs',
+  'components.json',
+] as const;
 
 async function getFreeLoopbackPort(): Promise<number> {
   return new Promise((resolvePort, reject) => {
@@ -45,6 +59,7 @@ async function allocateDistinctPorts(count: number): Promise<number[]> {
 }
 
 function waitForExit(child: ChildProcess): Promise<number> {
+  if (child.exitCode !== null) return Promise.resolve(child.exitCode);
   return new Promise((resolveExit, rejectExit) => {
     child.once('error', rejectExit);
     child.once('exit', (code, signal) => {
@@ -53,20 +68,37 @@ function waitForExit(child: ChildProcess): Promise<number> {
   });
 }
 
-async function runSync(
-  cmd: string[],
-  env: NodeJS.ProcessEnv,
-  label: string
-): Promise<void> {
-  const [bin, ...args] = cmd;
-  const child = spawn(bin, args, {
-    cwd: CWD,
-    env,
-    stdio: 'inherit',
-  });
-  const code = await waitForExit(child);
-  if (code !== 0) {
-    throw new Error(`${label} failed with exit code ${code}`);
+function killProcessTree(child: ChildProcess, signal: NodeJS.Signals): void {
+  const pid = child.pid;
+  if (!pid) return;
+  try {
+    // Detached POSIX children lead their own process group (-pid), ensuring
+    // nested build/test workers (Next/Turbopack/Playwright) stop together.
+    if (process.platform !== 'win32') {
+      process.kill(-pid, signal);
+    } else {
+      child.kill(signal);
+    }
+  } catch {
+    try {
+      child.kill(signal);
+    } catch {
+      // process already terminated
+    }
+  }
+}
+
+async function stopProcess(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null) return;
+  const exitPromise = waitForExit(child).catch(() => 0);
+  killProcessTree(child, 'SIGTERM');
+  const exited = await Promise.race([
+    exitPromise.then(() => true),
+    delay(5_000).then(() => false),
+  ]);
+  if (!exited && child.exitCode === null) {
+    killProcessTree(child, 'SIGKILL');
+    await exitPromise;
   }
 }
 
@@ -86,10 +118,15 @@ async function runCapture(
   return { code, stderr };
 }
 
-async function waitForHttpOk(url: string, timeoutMs: number): Promise<void> {
+async function waitForHttpOk(
+  url: string,
+  timeoutMs: number,
+  isCancelled: () => boolean
+): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let lastError = 'unreachable';
   while (Date.now() < deadline) {
+    if (isCancelled()) throw new Error('Interrupted while waiting for server');
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(2_000) });
       if (res.ok) return;
@@ -104,11 +141,15 @@ async function waitForHttpOk(url: string, timeoutMs: number): Promise<void> {
 
 async function waitForPostgres(
   databaseUrl: string,
-  timeoutMs: number
+  timeoutMs: number,
+  isCancelled: () => boolean
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let lastErr = 'not ready';
   while (Date.now() < deadline) {
+    if (isCancelled()) {
+      throw new Error('Interrupted while waiting for disposable PostgreSQL');
+    }
     const sql = new Bun.SQL(databaseUrl);
     try {
       await sql.unsafe('SELECT 1');
@@ -143,8 +184,7 @@ function buildCleanBaseEnv(): NodeJS.ProcessEnv {
     const val = process.env[key];
     if (val !== undefined) clean[key] = val;
   }
-  // Explicitly blank every app env var so Next.js @next/env never backfills
-  // anything from a local .env.local file.
+  // Explicitly blank every app env var so nothing can leak from ambient shell.
   const blankOverrides = [
     'DATABASE_URL',
     'AUTH_SECRET',
@@ -172,22 +212,14 @@ function buildCleanBaseEnv(): NodeJS.ProcessEnv {
   return clean as NodeJS.ProcessEnv;
 }
 
-async function stopProcess(child: ChildProcess | null): Promise<void> {
-  if (!child || child.exitCode !== null || child.killed) return;
-  try {
-    child.kill('SIGTERM');
-    const exited = await Promise.race([
-      waitForExit(child)
-        .then(() => true)
-        .catch(() => true),
-      delay(5_000).then(() => false),
-    ]);
-    if (!exited && child.exitCode === null) {
-      child.kill('SIGKILL');
-      await waitForExit(child).catch(() => {});
-    }
-  } catch {
-    // process already terminated
+function prepareDisposableWorkspace(workspaceDir: string): void {
+  mkdirSync(workspaceDir, { recursive: true });
+  for (const entry of WORKSPACE_COPY_ENTRIES) {
+    const srcPath = resolve(CWD, entry);
+    if (!existsSync(srcPath)) continue;
+    const destPath = join(workspaceDir, entry);
+    mkdirSync(resolve(destPath, '..'), { recursive: true });
+    cpSync(srcPath, destPath, { recursive: true });
   }
 }
 
@@ -195,11 +227,11 @@ async function main(): Promise<number> {
   const runId = `${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
   const distDir = `.next-e2e-${runId}`;
   const esDistDir = `.next-e2e-es-${runId}`;
-  const storageDir = mkdtempSync(join(tmpdir(), `wacrm-e2e-${runId}-`));
+  const tempRoot = join(tmpdir(), `wacrm-e2e-${runId}`);
+  const workspaceDir = join(tempRoot, 'workspace');
+  const storageDir = join(tempRoot, 'storage');
   const containerName = `wacrm-e2e-pg-${runId}`;
   const externalDbUrl = process.env.E2E_DATABASE_URL?.trim() || null;
-  const tsconfigPath = resolve(CWD, 'tsconfig.json');
-  const originalTsconfig = readFileSync(tsconfigPath, 'utf8');
 
   const [appPort, esPort, fakePort, pgPort] = await allocateDistinctPorts(4);
 
@@ -219,11 +251,12 @@ async function main(): Promise<number> {
   const esBaseUrl = `http://127.0.0.1:${esPort}`;
   const authEmailWebhookUrl = `${fakeBaseUrl}/auth-email`;
 
-  // Fail closed before starting any container, server, or build.
+  // Fail closed BEFORE creating any temp directory, container, or connection.
   assertSafeE2ETarget(
     {
       databaseUrl,
       storageDir,
+      workspaceDir,
       distDir,
       appPort,
       esPort,
@@ -233,58 +266,141 @@ async function main(): Promise<number> {
     },
     CWD
   );
-
   assertSafeDistDir(esDistDir);
 
+  let createdTempRoot = false;
   let startedContainer = false;
   let fakeServer: FakeExternalServer | null = null;
-  let appProc: ChildProcess | null = null;
-  let esProc: ChildProcess | null = null;
-  let cleanedUp = false;
+  let interruptedSignal: NodeJS.Signals | null = null;
+  let cleanupError: Error | null = null;
+  let cleanupPromise: Promise<void> | null = null;
+  const activeChildren = new Set<ChildProcess>();
 
-  const restoreTsconfig = () => {
-    const current = readFileSync(tsconfigPath, 'utf8');
-    if (current !== originalTsconfig) {
-      writeFileSync(tsconfigPath, originalTsconfig, 'utf8');
+  const spawnTracked = (
+    cmd: string[],
+    options: {
+      cwd: string;
+      env: NodeJS.ProcessEnv;
+      stdio?: 'inherit' | ['ignore', 'ignore', 'inherit'];
+    }
+  ): ChildProcess => {
+    const [bin, ...args] = cmd;
+    const child = spawn(bin, args, {
+      cwd: options.cwd,
+      env: options.env,
+      stdio: options.stdio ?? 'inherit',
+      detached: process.platform !== 'win32',
+    });
+    activeChildren.add(child);
+    child.once('exit', () => {
+      activeChildren.delete(child);
+    });
+    child.once('error', () => {
+      activeChildren.delete(child);
+    });
+    return child;
+  };
+
+  const runTrackedSync = async (
+    cmd: string[],
+    options: { cwd: string; env: NodeJS.ProcessEnv; label: string }
+  ): Promise<void> => {
+    if (interruptedSignal) {
+      throw new Error(`Aborted before ${options.label} (${interruptedSignal})`);
+    }
+    const child = spawnTracked(cmd, { cwd: options.cwd, env: options.env });
+    const code = await waitForExit(child);
+    if (interruptedSignal) {
+      throw new Error(`${options.label} interrupted by ${interruptedSignal}`);
+    }
+    if (code !== 0) {
+      throw new Error(`${options.label} failed with exit code ${code}`);
     }
   };
 
-  const cleanup = async () => {
-    if (cleanedUp) return;
-    cleanedUp = true;
+  const cleanup = (): Promise<void> => {
+    if (cleanupPromise) return cleanupPromise;
+    cleanupPromise = (async () => {
+      // 1. Stop and await every active child process (build, migrate, servers, Playwright)
+      const children = Array.from(activeChildren);
+      await Promise.all(children.map((child) => stopProcess(child)));
 
-    await Promise.all([stopProcess(appProc), stopProcess(esProc)]);
-    if (fakeServer) {
-      await fakeServer.stop();
-    }
+      // 2. Stop local fake external services server
+      if (fakeServer) {
+        await fakeServer.stop();
+        fakeServer = null;
+      }
 
-    if (startedContainer) {
-      await runCapture(['docker', 'rm', '-f', '-v', containerName]).catch(
-        () => {}
-      );
-    }
+      // 3. Remove disposable PostgreSQL container and surface real Docker errors
+      if (startedContainer) {
+        const rmRes = await runCapture([
+          'docker',
+          'rm',
+          '-f',
+          '-v',
+          containerName,
+        ]);
+        const alreadyGone = /no such container/i.test(rmRes.stderr);
+        if (rmRes.code !== 0 && !alreadyGone) {
+          const msg = `Failed to remove disposable container ${containerName}: ${rmRes.stderr.trim() || `exit code ${rmRes.code}`}`;
+          console.error(`[e2e] ERROR: ${msg}`);
+          cleanupError = new Error(msg);
+        }
+        startedContainer = false;
+      }
 
-    rmSync(resolve(CWD, distDir), { recursive: true, force: true });
-    rmSync(resolve(CWD, esDistDir), { recursive: true, force: true });
-    rmSync(storageDir, { recursive: true, force: true });
-    restoreTsconfig();
+      // 4. Remove disposable temp root (workspace copy, isolated builds, temp storage)
+      if (createdTempRoot) {
+        rmSync(tempRoot, { recursive: true, force: true });
+        createdTempRoot = false;
+      }
+    })();
+    return cleanupPromise;
   };
 
   const onSignal = (signal: NodeJS.Signals) => {
-    console.error(`\n[e2e] Received ${signal}, cleaning up...`);
+    if (interruptedSignal) return;
+    interruptedSignal = signal;
+    console.error(
+      `\n[e2e] Received ${signal}, stopping child processes and cleaning up...`
+    );
     void cleanup().finally(() => {
-      process.exit(130);
+      process.exit(signal === 'SIGINT' ? 130 : 143);
     });
   };
-  process.once('SIGINT', onSignal);
-  process.once('SIGTERM', onSignal);
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
 
   try {
     console.log(`[e2e] Starting isolated run ${runId}`);
     console.log(
       `[e2e] App: ${appBaseUrl} | ES locale: ${esBaseUrl} | Fake external: ${fakeBaseUrl}`
     );
-    console.log(`[e2e] Dist dir: ${distDir} | Storage dir: ${storageDir}`);
+    console.log(
+      `[e2e] Temp workspace: ${workspaceDir} | Storage dir: ${storageDir}`
+    );
+
+    mkdirSync(storageDir, { recursive: true });
+    createdTempRoot = true;
+    prepareDisposableWorkspace(workspaceDir);
+
+    const baseEnv = buildCleanBaseEnv();
+
+    console.log('[e2e] Installing dependencies into disposable workspace...');
+    await runTrackedSync(
+      [
+        'bun',
+        '--no-env-file',
+        'install',
+        '--frozen-lockfile',
+        '--ignore-scripts',
+      ],
+      {
+        cwd: workspaceDir,
+        env: baseEnv,
+        label: 'workspace bun install',
+      }
+    );
 
     // 1. Start disposable PostgreSQL 17 + pgvector (unless CI provided E2E_DATABASE_URL)
     if (!externalDbUrl) {
@@ -318,9 +434,12 @@ async function main(): Promise<number> {
       startedContainer = true;
     }
 
-    await waitForPostgres(databaseUrl, 30_000);
+    await waitForPostgres(
+      databaseUrl,
+      30_000,
+      () => interruptedSignal !== null
+    );
 
-    const baseEnv = buildCleanBaseEnv();
     const sharedAppEnv: NodeJS.ProcessEnv = {
       ...baseEnv,
       NODE_ENV: 'production',
@@ -343,16 +462,16 @@ async function main(): Promise<number> {
 
     // 2. Apply all SQL migrations to disposable DB
     console.log('[e2e] Running database migrations...');
-    await runSync(
-      ['bun', '--no-env-file', 'scripts/db-migrate.mts'],
-      sharedAppEnv,
-      'db:migrate'
-    );
+    await runTrackedSync(['bun', '--no-env-file', 'scripts/db-migrate.mts'], {
+      cwd: workspaceDir,
+      env: sharedAppEnv,
+      label: 'db:migrate',
+    });
 
     // 3. Start fake external services server (Meta Graph API + Auth Email webhook)
     fakeServer = await startFakeExternalServer(fakePort);
 
-    // 4. Isolated production builds into .next-e2e-<runId> (en) and .next-e2e-es-<runId> (es)
+    // 4. Isolated production builds inside disposable workspace (never touches repo config or .env.local)
     const esAppEnv: NodeJS.ProcessEnv = {
       ...sharedAppEnv,
       NEXT_DIST_DIR: esDistDir,
@@ -360,27 +479,29 @@ async function main(): Promise<number> {
       NEXT_PUBLIC_APP_LOCALE: 'es',
     };
 
-    console.log(`[e2e] Building Next.js (en) into ${distDir}...`);
-    await runSync(
-      ['bun', '--no-env-file', '--bun', 'next', 'build'],
-      sharedAppEnv,
-      'next build (en)'
+    console.log(
+      `[e2e] Building Next.js (en) inside ${workspaceDir}/${distDir}...`
     );
-    restoreTsconfig();
+    await runTrackedSync(['bun', '--no-env-file', '--bun', 'next', 'build'], {
+      cwd: workspaceDir,
+      env: sharedAppEnv,
+      label: 'next build (en)',
+    });
 
-    console.log(`[e2e] Building Next.js (es) into ${esDistDir}...`);
-    await runSync(
-      ['bun', '--no-env-file', '--bun', 'next', 'build'],
-      esAppEnv,
-      'next build (es)'
+    console.log(
+      `[e2e] Building Next.js (es) inside ${workspaceDir}/${esDistDir}...`
     );
-    restoreTsconfig();
+    await runTrackedSync(['bun', '--no-env-file', '--bun', 'next', 'build'], {
+      cwd: workspaceDir,
+      env: esAppEnv,
+      label: 'next build (es)',
+    });
 
     // 5. Start isolated primary (en) and secondary (es) servers
     console.log('[e2e] Starting isolated Next.js servers...');
-    appProc = spawn(
-      'bun',
+    spawnTracked(
       [
+        'bun',
         '--no-env-file',
         '--bun',
         'next',
@@ -391,15 +512,15 @@ async function main(): Promise<number> {
         String(appPort),
       ],
       {
-        cwd: CWD,
+        cwd: workspaceDir,
         env: { ...sharedAppEnv, PORT: String(appPort) },
         stdio: 'inherit',
       }
     );
 
-    esProc = spawn(
-      'bun',
+    spawnTracked(
       [
+        'bun',
         '--no-env-file',
         '--bun',
         'next',
@@ -410,18 +531,23 @@ async function main(): Promise<number> {
         String(esPort),
       ],
       {
-        cwd: CWD,
-        env: {
-          ...esAppEnv,
-          PORT: String(esPort),
-        },
+        cwd: workspaceDir,
+        env: { ...esAppEnv, PORT: String(esPort) },
         stdio: ['ignore', 'ignore', 'inherit'],
       }
     );
 
     await Promise.all([
-      waitForHttpOk(`${appBaseUrl}/api/health`, 30_000),
-      waitForHttpOk(`${esBaseUrl}/api/health`, 30_000),
+      waitForHttpOk(
+        `${appBaseUrl}/api/health`,
+        30_000,
+        () => interruptedSignal !== null
+      ),
+      waitForHttpOk(
+        `${esBaseUrl}/api/health`,
+        30_000,
+        () => interruptedSignal !== null
+      ),
     ]);
 
     // 6. Run Playwright Chromium suite
@@ -438,20 +564,21 @@ async function main(): Promise<number> {
     };
 
     console.log('[e2e] Running Playwright Chromium tests...');
-    const pwProc = spawn(
-      'bun',
-      ['--no-env-file', 'x', 'playwright', 'test', ...extraArgs],
-      {
-        cwd: CWD,
-        env: pwEnv,
-        stdio: 'inherit',
-      }
+    const pwProc = spawnTracked(
+      ['bun', '--no-env-file', 'x', 'playwright', 'test', ...extraArgs],
+      { cwd: CWD, env: pwEnv }
     );
-    return await waitForExit(pwProc);
+    const pwCode = await waitForExit(pwProc);
+    return pwCode;
   } finally {
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
     console.log('[e2e] Cleaning up isolated E2E resources...');
     await cleanup();
     console.log('[e2e] Cleanup complete.');
+    if (cleanupError) {
+      throw cleanupError;
+    }
   }
 }
 

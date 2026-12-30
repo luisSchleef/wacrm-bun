@@ -39,10 +39,16 @@ describe('metaApiOrigin', () => {
     );
   });
 
-  it('rejects non-loopback http or malformed origins', () => {
+  it('rejects non-loopback, arbitrary https, or malformed origins', () => {
     expect(metaApiOrigin('http://example.com')).toBe(DEFAULT_META_API_ORIGIN);
+    expect(metaApiOrigin('https://attacker.example')).toBe(
+      DEFAULT_META_API_ORIGIN
+    );
+    expect(metaApiOrigin('https://127.0.0.1:41234')).toBe(
+      DEFAULT_META_API_ORIGIN
+    );
     expect(metaApiOrigin('not-a-url')).toBe(DEFAULT_META_API_ORIGIN);
-    expect(metaApiOrigin('https://user:pass@example.com')).toBe(
+    expect(metaApiOrigin('http://user:pass@127.0.0.1:41234')).toBe(
       DEFAULT_META_API_ORIGIN
     );
   });

@@ -7,6 +7,7 @@ const DISPOSABLE_DB_PREFIX = 'wacrm_e2e_';
 export interface E2ESafetyTarget {
   databaseUrl: string;
   storageDir: string;
+  workspaceDir: string;
   distDir: string;
   appPort: number;
   esPort: number;
@@ -17,7 +18,11 @@ export interface E2ESafetyTarget {
 
 /**
  * Fail-closed guardrails ensuring E2E runs never target live databases,
- * production `.next`, repository `data/`, external services, or port 3000.
+ * production `.next`, repository config/files, repository `data/`,
+ * external services, or port 3000.
+ *
+ * Pure validation only — must be called before creating any temp directory,
+ * container, or network connection.
  */
 export function assertSafeE2ETarget(
   target: E2ESafetyTarget,
@@ -38,7 +43,8 @@ export function assertSafeE2ETarget(
   }
 
   assertSafeDistDir(target.distDir);
-  assertSafeStorageDir(target.storageDir, cwd);
+  assertSafeTempDir('STORAGE_DIR', target.storageDir, cwd);
+  assertSafeTempDir('E2E workspace', target.workspaceDir, cwd);
   assertLoopbackUrl('META_API_BASE_URL', target.metaApiBaseUrl);
   assertLoopbackUrl('AUTH_EMAIL_WEBHOOK_URL', target.authEmailWebhookUrl);
 }
@@ -94,29 +100,30 @@ export function assertSafeDistDir(distDir: string): void {
   }
 }
 
-export function assertSafeStorageDir(
-  storageDir: string,
+export function assertSafeTempDir(
+  label: string,
+  dirPath: string,
   cwd: string = process.cwd()
 ): void {
-  const resolvedStorage = resolve(storageDir);
+  const resolvedPath = resolve(dirPath);
   const resolvedTmp = resolve(tmpdir());
   const resolvedCwd = resolve(cwd);
 
   const inTmp =
-    resolvedStorage.startsWith(`${resolvedTmp}${sep}`) &&
-    resolvedStorage.includes('wacrm-e2e-');
+    resolvedPath.startsWith(`${resolvedTmp}${sep}`) &&
+    resolvedPath.includes('wacrm-e2e-');
   if (!inTmp) {
     throw new Error(
-      `Refusing E2E run: STORAGE_DIR "${resolvedStorage}" must live under system temp with prefix "wacrm-e2e-"`
+      `Refusing E2E run: ${label} "${resolvedPath}" must live under system temp with prefix "wacrm-e2e-"`
     );
   }
 
   if (
-    resolvedStorage === resolve(resolvedCwd, 'data') ||
-    resolvedStorage.startsWith(`${resolve(resolvedCwd, 'data')}${sep}`)
+    resolvedPath === resolvedCwd ||
+    resolvedPath.startsWith(`${resolvedCwd}${sep}`)
   ) {
     throw new Error(
-      `Refusing E2E run: STORAGE_DIR "${resolvedStorage}" overlaps repository data directory`
+      `Refusing E2E run: ${label} "${resolvedPath}" overlaps repository workspace`
     );
   }
 }
