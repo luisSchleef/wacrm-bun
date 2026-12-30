@@ -144,7 +144,7 @@ export function PipelineBoard({
         ) : null}
       </DragOverlay>
 
-      <style jsx>{`
+      <style>{`
         .pipeline-scroll {
           scroll-behavior: smooth;
         }

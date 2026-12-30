@@ -19,10 +19,10 @@ const WORKSPACE_COPY_ENTRIES = [
   'messages',
   'db',
   'scripts/db-migrate.mts',
+  'scripts/build-client.mts',
   'scripts/require-bun.mjs',
   'package.json',
   'bun.lock',
-  'next.config.ts',
   'tsconfig.json',
   'postcss.config.mjs',
   'components.json',
@@ -274,6 +274,7 @@ async function main(): Promise<number> {
   let fakeServer: FakeExternalServer | null = null;
   let interruptedSignal: NodeJS.Signals | null = null;
   let cleanupError: Error | null = null;
+  let pwCode = 1;
   let cleanupPromise: Promise<void> | null = null;
   const activeChildren = new Set<ChildProcess>();
 
@@ -507,81 +508,71 @@ async function main(): Promise<number> {
     };
 
     // 2. Apply all SQL migrations to disposable DB
-    console.log('[e2e] Running database migrations...');
-    await runTrackedSync(['bun', '--no-env-file', 'scripts/db-migrate.mts'], {
-      cwd: workspaceDir,
-      env: sharedAppEnv,
-      label: 'db:migrate',
-    });
+    const binaryPath = process.env.E2E_BINARY_PATH?.trim()
+      ? resolve(process.env.E2E_BINARY_PATH.trim())
+      : null;
+
+    if (binaryPath) {
+      console.log(
+        `[e2e] Running database migrations via binary ${binaryPath}...`
+      );
+      await runTrackedSync([binaryPath, 'migrate'], {
+        cwd: workspaceDir,
+        env: sharedAppEnv,
+        label: 'binary migrate',
+      });
+    } else {
+      console.log('[e2e] Running database migrations...');
+      await runTrackedSync(['bun', '--no-env-file', 'scripts/db-migrate.mts'], {
+        cwd: workspaceDir,
+        env: sharedAppEnv,
+        label: 'db:migrate',
+      });
+    }
 
     // 3. Start fake external services server (Meta Graph API + Auth Email webhook)
     fakeServer = await startFakeExternalServer(fakePort);
 
-    // 4. Isolated production builds inside disposable workspace (never touches repo config or .env.local)
+    // 4. Isolated production build inside disposable workspace (when not testing prebuilt binary)
     const esAppEnv: NodeJS.ProcessEnv = {
       ...sharedAppEnv,
-      NEXT_DIST_DIR: esDistDir,
       NEXT_PUBLIC_SITE_URL: esBaseUrl,
       NEXT_PUBLIC_APP_LOCALE: 'es',
     };
 
-    console.log(
-      `[e2e] Building Next.js (en) inside ${workspaceDir}/${distDir}...`
-    );
-    await runTrackedSync(['bun', '--no-env-file', '--bun', 'next', 'build'], {
-      cwd: workspaceDir,
-      env: sharedAppEnv,
-      label: 'next build (en)',
-    });
-
-    console.log(
-      `[e2e] Building Next.js (es) inside ${workspaceDir}/${esDistDir}...`
-    );
-    await runTrackedSync(['bun', '--no-env-file', '--bun', 'next', 'build'], {
-      cwd: workspaceDir,
-      env: esAppEnv,
-      label: 'next build (es)',
-    });
+    if (!binaryPath) {
+      console.log(`[e2e] Building native SPA bundle inside ${workspaceDir}...`);
+      await runTrackedSync(
+        ['bun', '--no-env-file', 'scripts/build-client.mts'],
+        {
+          cwd: workspaceDir,
+          env: sharedAppEnv,
+          label: 'build client SPA',
+        }
+      );
+    }
 
     // 5. Start isolated primary (en) and secondary (es) servers
-    console.log('[e2e] Starting isolated Next.js servers...');
-    spawnTracked(
-      [
-        'bun',
-        '--no-env-file',
-        '--bun',
-        'next',
-        'start',
-        '-H',
-        '127.0.0.1',
-        '-p',
-        String(appPort),
-      ],
-      {
-        cwd: workspaceDir,
-        env: { ...sharedAppEnv, PORT: String(appPort) },
-        stdio: 'inherit',
-      }
-    );
+    const startCmd = binaryPath
+      ? [binaryPath, 'serve']
+      : ['bun', '--no-env-file', 'src/server/index.ts'];
 
-    spawnTracked(
-      [
-        'bun',
-        '--no-env-file',
-        '--bun',
-        'next',
-        'start',
-        '-H',
-        '127.0.0.1',
-        '-p',
-        String(esPort),
-      ],
-      {
-        cwd: workspaceDir,
-        env: { ...esAppEnv, PORT: String(esPort) },
-        stdio: ['ignore', 'ignore', 'inherit'],
-      }
+    console.log(
+      binaryPath
+        ? `[e2e] Starting isolated compiled binary servers (${binaryPath})...`
+        : '[e2e] Starting isolated native Bun.serve servers...'
     );
+    spawnTracked(startCmd, {
+      cwd: workspaceDir,
+      env: { ...sharedAppEnv, PORT: String(appPort), WACRM_HOST: '127.0.0.1' },
+      stdio: 'inherit',
+    });
+
+    spawnTracked(startCmd, {
+      cwd: workspaceDir,
+      env: { ...esAppEnv, PORT: String(esPort), WACRM_HOST: '127.0.0.1' },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
 
     await Promise.all([
       waitForHttpOk(
@@ -614,8 +605,7 @@ async function main(): Promise<number> {
       ['bun', '--no-env-file', 'x', 'playwright', 'test', ...extraArgs],
       { cwd: CWD, env: pwEnv }
     );
-    const pwCode = await waitForExit(pwProc);
-    return pwCode;
+    pwCode = await waitForExit(pwProc);
   } finally {
     try {
       console.log('[e2e] Cleaning up isolated E2E resources...');
@@ -625,10 +615,11 @@ async function main(): Promise<number> {
       process.off('SIGINT', onSignal);
       process.off('SIGTERM', onSignal);
     }
-    if (cleanupError) {
-      throw cleanupError;
-    }
   }
+  if (cleanupError) {
+    throw cleanupError;
+  }
+  return pwCode;
 }
 
 main().then(

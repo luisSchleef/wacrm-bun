@@ -1,7 +1,6 @@
 .git
 .github
-.next
-.next-*
+dist
 node_modules
 build
 experiments

@@ -12,15 +12,12 @@ endOfLine = "lf"
 sortTailwindcss = true
 ignorePatterns = [
   "node_modules",
-  ".next",
-  ".next-*",
   "out",
   "dist",
   "build",
   "coverage",
   "playwright-report",
   "test-results",
-  "next-env.d.ts",
   "bun.lock",
   "package-lock.json",
   "db/migrations",

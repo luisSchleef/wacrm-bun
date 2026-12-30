@@ -162,7 +162,7 @@ export default function BroadcastsPage() {
           className="broadcast-indeterminate bg-muted fixed inset-x-0 top-0 z-40 h-0.5 overflow-hidden"
         >
           <div className="broadcast-indeterminate-bar bg-primary h-0.5" />
-          <style jsx>{`
+          <style>{`
             .broadcast-indeterminate-bar {
               width: 33%;
               transform: translateX(-100%);

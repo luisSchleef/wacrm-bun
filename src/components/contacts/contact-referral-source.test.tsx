@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'use-intl';
-import messages from '@app-messages';
+import messages from '../../../messages/en.json';
 
 import { ContactReferralSourceLine } from './contact-referral-source';
 

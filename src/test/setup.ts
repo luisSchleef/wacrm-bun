@@ -18,10 +18,10 @@ process.env.ENCRYPTION_KEY =
   '0000000000000000000000000000000000000000000000000000000000000000';
 process.env.META_APP_SECRET = 'test-meta-app-secret';
 
-// Resolve `next-intl` and `use-intl` to their `"development"` export targets
-// under `bun test` so direct invocations (`bun test`, `bun --no-env-file test`)
-// run the same ICU parser validation as Vitest/Next dev without requiring
-// `--conditions=development` on the command line or touching production builds.
+// Resolve `use-intl` to its `"development"` export target under `bun test`
+// so direct invocations (`bun test`, `bun --no-env-file test`) run full ICU
+// parser validation without requiring `--conditions=development` or touching
+// production builds.
 type ExportTarget =
   string | { development?: ExportTarget; default?: ExportTarget };
 
@@ -45,8 +45,8 @@ function resolveDevelopmentExport(
 plugin({
   name: 'intl-development-exports',
   setup(build) {
-    build.onResolve({ filter: /^(next-intl|use-intl)(\/.*)?$/ }, (args) => {
-      const match = /^(next-intl|use-intl)(\/.*)?$/.exec(args.path);
+    build.onResolve({ filter: /^use-intl(\/.*)?$/ }, (args) => {
+      const match = /^(use-intl)(\/.*)?$/.exec(args.path);
       if (!match) return undefined;
       const pkgName = match[1];
       const subpath = match[2] ? `.${match[2]}` : '.';

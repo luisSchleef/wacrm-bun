@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'bun:test';
 import {
   SESSION_COOKIE_NAME,
@@ -100,4 +102,22 @@ describe('server/proxy — signed session cookies and redirects', () => {
       }
     }
   );
+
+  it('protects every top-level route directory under src/app/(dashboard)/', async () => {
+    const dashboardDir = join(process.cwd(), 'src', 'app', '(dashboard)');
+    const dirs = readdirSync(dashboardDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => `/${d.name}`)
+      .sort();
+
+    expect(dirs.length).toBeGreaterThan(0);
+    for (const path of dirs) {
+      const res = await runProxy(new Request(`http://localhost:3000${path}`));
+      expect(res.kind).toBe('respond');
+      if (res.kind === 'respond') {
+        expect(res.response.status).toBe(307);
+        expect(res.response.headers.get('location')).toBe('/login');
+      }
+    }
+  });
 });

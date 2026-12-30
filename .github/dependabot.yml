@@ -23,11 +23,9 @@ updates:
           - minor
           - patch
     ignore:
-      - dependency-name: next
       - dependency-name: react
       - dependency-name: react-dom
       - dependency-name: tailwindcss
-      - dependency-name: eslint-config-next
 
   - package-ecosystem: bun
     directory: '/mcp-server'
