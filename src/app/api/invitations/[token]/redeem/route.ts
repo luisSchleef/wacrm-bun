@@ -17,7 +17,6 @@
 // guard makes brute-force retries pointless past a few attempts.
 // ============================================================
 
-import { NextResponse } from 'next/server';
 import type { PostgrestError } from '@/lib/db/types';
 
 import { hashInviteToken } from '@/lib/auth/invitations';
@@ -32,18 +31,18 @@ import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Api');
 
-function rpcErrorToResponse(err: PostgrestError): NextResponse {
+function rpcErrorToResponse(err: PostgrestError): Response {
   if (err.code === '42501') {
-    return NextResponse.json({ error: err.message }, { status: 401 });
+    return Response.json({ error: err.message }, { status: 401 });
   }
   if (err.code === '22023') {
-    return NextResponse.json({ error: err.message }, { status: 400 });
+    return Response.json({ error: err.message }, { status: 400 });
   }
   if (err.code === '23505') {
-    return NextResponse.json({ error: err.message }, { status: 409 });
+    return Response.json({ error: err.message }, { status: 409 });
   }
   console.error('[redeem] unexpected RPC error:', err);
-  return NextResponse.json(
+  return Response.json(
     { error: t('invitations.redeemFailed') },
     { status: 500 }
   );
@@ -59,7 +58,7 @@ export async function POST(
 
   const { token } = await params;
   if (!token || typeof token !== 'string') {
-    return NextResponse.json(
+    return Response.json(
       { error: t('invitations.missingToken') },
       { status: 400 }
     );
@@ -74,10 +73,7 @@ export async function POST(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json(
-      { error: t('common.unauthorized') },
-      { status: 401 }
-    );
+    return Response.json({ error: t('common.unauthorized') }, { status: 401 });
   }
 
   const { data: accountId, error } = await supabase.rpc('redeem_invitation', {
@@ -86,5 +82,5 @@ export async function POST(
 
   if (error) return rpcErrorToResponse(error);
 
-  return NextResponse.json({ ok: true, accountId });
+  return Response.json({ ok: true, accountId });
 }

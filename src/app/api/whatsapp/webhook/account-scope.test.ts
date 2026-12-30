@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { setAfterHookForTests } from '@/server/context';
 
 type Row = Record<string, unknown>;
 type Filter = (row: Row) => boolean;
@@ -53,14 +54,6 @@ function makeQuery(table: string) {
   return query;
 }
 
-vi.mock('next/server', () => ({
-  after: (cb: () => Promise<void> | void) => {
-    h.afterCallbacks.push(cb);
-  },
-  NextResponse: {
-    json: (body: unknown, init?: { status?: number }) => ({ body, ...init }),
-  },
-}));
 vi.mock('@/lib/db/admin', () => ({
   dbAdmin: () => ({ from: makeQuery }),
 }));
@@ -201,6 +194,11 @@ describe('webhook deliveries from several Meta apps stay inside their own accoun
       vi.spyOn(console, level).mockImplementation(() => {});
     }
     h.afterCallbacks.length = 0;
+    setAfterHookForTests((cb) => {
+      h.afterCallbacks.push(async () => {
+        await cb();
+      });
+    });
     forgetRejectedAppSecrets();
     fetchMock.mockReset().mockImplementation(meta);
     vi.stubGlobal('fetch', fetchMock);
@@ -259,6 +257,7 @@ describe('webhook deliveries from several Meta apps stay inside their own accoun
   });
 
   afterEach(() => {
+    setAfterHookForTests(null);
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();

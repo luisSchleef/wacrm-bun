@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import {
   getCurrentAccount,
   requireRole,
@@ -59,13 +58,12 @@ export async function GET(
     .eq('account_id', accountId)
     .maybeSingle();
 
-  if (error)
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!automation)
-    return NextResponse.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json({ error: t('common.notFound') }, { status: 404 });
 
   const steps = await loadStepsTree(id);
-  return NextResponse.json({ automation, steps });
+  return Response.json({ automation, steps });
 }
 
 export async function PATCH(
@@ -87,10 +85,7 @@ export async function PATCH(
 
   const body = await request.json().catch(() => null);
   if (!body)
-    return NextResponse.json(
-      { error: t('common.invalidJson') },
-      { status: 400 }
-    );
+    return Response.json({ error: t('common.invalidJson') }, { status: 400 });
 
   const admin = supabaseAdmin();
 
@@ -103,7 +98,7 @@ export async function PATCH(
     .eq('account_id', accountId)
     .maybeSingle();
   if (!existing) {
-    return NextResponse.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json({ error: t('common.notFound') }, { status: 404 });
   }
 
   const update: Record<string, unknown> = {};
@@ -141,7 +136,7 @@ export async function PATCH(
       ...validateStepsForActivation(mergedSteps),
     ];
     if (issues.length > 0) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('automations.invalidActiveConfig'),
           issues,
@@ -158,15 +153,15 @@ export async function PATCH(
       .eq('id', id)
       .eq('account_id', accountId);
     if (updErr)
-      return NextResponse.json({ error: updErr.message }, { status: 500 });
+      return Response.json({ error: updErr.message }, { status: 500 });
   }
 
   if (Array.isArray(body.steps)) {
     const err = await replaceSteps(id, body.steps as BuilderStepInput[]);
-    if (err) return NextResponse.json({ error: err }, { status: 500 });
+    if (err) return Response.json({ error: err }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  return Response.json({ ok: true });
 }
 
 export async function DELETE(
@@ -191,10 +186,9 @@ export async function DELETE(
     .eq('id', id)
     .eq('account_id', accountId)
     .select('id');
-  if (error)
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!deleted || deleted.length === 0) {
-    return NextResponse.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json({ error: t('common.notFound') }, { status: 404 });
   }
-  return NextResponse.json({ ok: true });
+  return Response.json({ ok: true });
 }

@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   checkRateLimit,
@@ -41,7 +40,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null);
     const rawMessages = Array.isArray(body?.messages) ? body.messages : null;
     if (!rawMessages) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.messagesRequired') },
         { status: 400 }
       );
@@ -60,7 +59,7 @@ export async function POST(request: Request) {
       .slice(-MAX_TURNS);
 
     if (messages.length === 0) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.sendMessageToTest') },
         { status: 400 }
       );
@@ -76,7 +75,7 @@ export async function POST(request: Request) {
       });
     });
     if (!config) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('ai.noAgentConfigured'),
           code: 'ai_not_configured',
@@ -102,10 +101,10 @@ export async function POST(request: Request) {
       systemPrompt,
       messages,
     });
-    return NextResponse.json({ reply: text, handoff });
+    return Response.json({ reply: text, handoff });
   } catch (err) {
     if (err instanceof AiError) {
-      return NextResponse.json(
+      return Response.json(
         { error: err.message, code: err.code },
         { status: err.status }
       );

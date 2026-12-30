@@ -1,18 +1,16 @@
-import { NextResponse } from 'next/server';
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
 } from '@/lib/auth/cookie-token';
 import { signUpUser } from '@/lib/auth/session-store';
 import { checkRateLimit, getClientIp, RATE_LIMITS } from '@/lib/rate-limit';
-
-export const dynamic = 'force-dynamic';
+import { serializeCookie, withSetCookies } from '@/server/context';
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const limit = checkRateLimit(`auth-signup:${ip}`, RATE_LIMITS.publicApi);
   if (!limit.success) {
-    return NextResponse.json(
+    return Response.json(
       { error: 'Too many sign-up attempts. Please try again shortly.' },
       { status: 429 }
     );
@@ -27,10 +25,7 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json(
-      { error: 'Invalid request body' },
-      { status: 400 }
-    );
+    return Response.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
   const result = await signUpUser({
@@ -46,13 +41,13 @@ export async function POST(request: Request) {
   });
 
   if (result.error || !result.user) {
-    return NextResponse.json(
+    return Response.json(
       { error: result.error?.message || 'Unable to create account' },
       { status: 400 }
     );
   }
 
-  const response = NextResponse.json(
+  const response = Response.json(
     {
       user: result.user,
       expires_at: result.expiresAt
@@ -63,11 +58,13 @@ export async function POST(request: Request) {
   );
 
   if (result.cookieValue && result.expiresAt) {
-    response.cookies.set(
-      SESSION_COOKIE_NAME,
-      result.cookieValue,
-      sessionCookieOptions(result.expiresAt)
-    );
+    return withSetCookies(response, [
+      serializeCookie(
+        SESSION_COOKIE_NAME,
+        result.cookieValue,
+        sessionCookieOptions(result.expiresAt)
+      ),
+    ]);
   }
 
   return response;

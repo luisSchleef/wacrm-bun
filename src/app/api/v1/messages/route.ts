@@ -31,7 +31,7 @@
 //               "contact_id", "contact_created" } }
 // ============================================================
 
-import { after } from 'next/server';
+import { scheduleAfter } from '@/server/context';
 
 import { requireApiKey } from '@/lib/auth/api-context';
 import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
     );
 
     if (resolved.conversationCreated) {
-      after(() =>
+      scheduleAfter(() =>
         dispatchWebhookEvent(
           ctx.supabase,
           ctx.accountId,

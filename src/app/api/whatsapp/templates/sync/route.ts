@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import {
   ForbiddenError,
   UnauthorizedError,
@@ -165,7 +164,7 @@ export async function POST() {
         } catch {
           // response wasn't JSON — keep the fallback
         }
-        return NextResponse.json({ error: metaErr }, { status: 502 });
+        return Response.json({ error: metaErr }, { status: 502 });
       }
 
       const metaBody: {
@@ -268,7 +267,7 @@ export async function POST() {
       }
     }
 
-    return NextResponse.json({
+    return Response.json({
       success: errors.length === 0,
       total: metaTemplates.length,
       inserted,
@@ -283,7 +282,7 @@ export async function POST() {
       return toErrorResponse(error);
     }
     console.error('Error syncing WhatsApp templates:', error);
-    return NextResponse.json(
+    return Response.json(
       {
         error:
           error instanceof Error ? error.message : t('templates.syncFailed'),

@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@/lib/db/types';
 import {
   ForbiddenError,
@@ -129,7 +128,7 @@ export async function POST(request: Request) {
     const payload = body.payload;
 
     if (payload.category === 'Authentication') {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.authNotSupported'),
         },
@@ -140,7 +139,7 @@ export async function POST(request: Request) {
     try {
       validateTemplatePayload(payload);
     } catch (e) {
-      return NextResponse.json(
+      return Response.json(
         {
           error:
             e instanceof Error ? e.message : t('templates.validationFailed'),
@@ -155,13 +154,13 @@ export async function POST(request: Request) {
       payload
     );
     if (existingErr) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('templates.submitFailed') },
         { status: 500 }
       );
     }
     if (existing && !isUnsubmittedDraft(existing)) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.alreadyExists', {
             name: payload.name,
@@ -194,7 +193,7 @@ export async function POST(request: Request) {
       try {
         await ensureMediaHeaderHandle(payload, accessToken, accountId);
       } catch (e) {
-        return NextResponse.json(
+        return Response.json(
           {
             error:
               e instanceof Error
@@ -230,7 +229,7 @@ export async function POST(request: Request) {
           })
         );
         const isRateLimit = /\b429\b/.test(message);
-        return NextResponse.json(
+        return Response.json(
           {
             error: isRateLimit ? t('templates.rateLimit') : message,
           },
@@ -254,7 +253,7 @@ export async function POST(request: Request) {
       // The submit succeeded on Meta's side but we failed to persist
       // locally. That's a data-drift state — surface the meta_template_id
       // so the user can recover via "Sync from Meta".
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.submittedSaveFailed', {
             message: saveErr.message,
@@ -265,7 +264,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({
+    return Response.json({
       success: true,
       template: row,
       dry_run: dryRun,
@@ -279,7 +278,7 @@ export async function POST(request: Request) {
       return toErrorResponse(error);
     }
     console.error('Error submitting template:', error);
-    return NextResponse.json(
+    return Response.json(
       {
         error:
           error instanceof Error ? error.message : t('templates.submitFailed'),

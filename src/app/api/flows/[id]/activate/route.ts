@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
@@ -43,10 +42,7 @@ export async function POST(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json(
-      { error: t('common.unauthorized') },
-      { status: 401 }
-    );
+    return Response.json({ error: t('common.unauthorized') }, { status: 401 });
   }
 
   const body = (await request.json().catch(() => null)) as {
@@ -54,10 +50,7 @@ export async function POST(
   } | null;
   const status = body?.status;
   if (!status || !['draft', 'active', 'archived'].includes(status)) {
-    return NextResponse.json(
-      { error: t('flows.statusInvalid') },
-      { status: 400 }
-    );
+    return Response.json({ error: t('flows.statusInvalid') }, { status: 400 });
   }
 
   // Ownership via RLS — caller's client.
@@ -67,7 +60,7 @@ export async function POST(
     .eq('id', id)
     .maybeSingle();
   if (!existing) {
-    return NextResponse.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json({ error: t('common.notFound') }, { status: 404 });
   }
 
   const admin = supabaseAdmin();
@@ -87,10 +80,7 @@ export async function POST(
         .eq('flow_id', id),
     ]);
     if (!flow) {
-      return NextResponse.json(
-        { error: t('common.notFound') },
-        { status: 404 }
-      );
+      return Response.json({ error: t('common.notFound') }, { status: 404 });
     }
     const issues = validateFlowForActivation(
       flow as {
@@ -107,7 +97,7 @@ export async function POST(
     );
     const blockers = issues.filter((i) => i.severity === 'error');
     if (blockers.length > 0) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('flows.cannotActivate'),
           issues,
@@ -125,7 +115,7 @@ export async function POST(
     .select()
     .maybeSingle();
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: 500 });
   }
 
   if (status !== 'active') {
@@ -144,5 +134,5 @@ export async function POST(
     }
   }
 
-  return NextResponse.json({ flow: updated });
+  return Response.json({ flow: updated });
 }

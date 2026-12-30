@@ -13,8 +13,6 @@
 // the table small.
 // ============================================================
 
-import { NextResponse } from 'next/server';
-
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   checkRateLimit,
@@ -53,7 +51,7 @@ export async function DELETE(
 
     if (error) {
       console.error('[DELETE /api/account/invitations/[id]] error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.invitations.revokeFailed') },
         { status: 500 }
       );
@@ -63,13 +61,13 @@ export async function DELETE(
       // Either the id doesn't exist or RLS hid it (different
       // account). 404 either way — surfacing "exists but not
       // yours" would leak existence.
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.invitations.notFound') },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (err) {
     return toErrorResponse(err);
   }

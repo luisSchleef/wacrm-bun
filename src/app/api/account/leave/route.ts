@@ -1,5 +1,3 @@
-import { NextResponse } from 'next/server';
-
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import {
   checkRateLimit,
@@ -21,7 +19,7 @@ export async function POST() {
     if (!limit.success) return rateLimitResponse(limit);
 
     if (ctx.role === 'owner') {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.leave.ownerCannotLeave') },
         { status: 400 }
       );
@@ -31,22 +29,22 @@ export async function POST() {
 
     if (error) {
       if (error.code === '22023') {
-        return NextResponse.json(
+        return Response.json(
           { error: t('account.leave.ownerCannotLeave') },
           { status: 400 }
         );
       }
       if (error.code === '42501') {
-        return NextResponse.json({ error: error.message }, { status: 403 });
+        return Response.json({ error: error.message }, { status: 403 });
       }
       console.error('[POST /api/account/leave] unexpected RPC error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.leave.failed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ ok: true, newPersonalAccountId: data });
+    return Response.json({ ok: true, newPersonalAccountId: data });
   } catch (err) {
     return toErrorResponse(err);
   }

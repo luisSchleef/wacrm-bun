@@ -1,9 +1,10 @@
-import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME } from '@/lib/auth/cookie-token';
 import { signOutSession } from '@/lib/auth/session-store';
-
-export const dynamic = 'force-dynamic';
+import {
+  getRequestCookie,
+  serializeCookie,
+  withSetCookies,
+} from '@/server/context';
 
 export async function POST(request: Request) {
   let scope: 'global' | 'local' | 'others' = 'local';
@@ -20,21 +21,22 @@ export async function POST(request: Request) {
     // default local
   }
 
-  const cookieStore = await cookies();
-  await signOutSession(cookieStore.get(SESSION_COOKIE_NAME)?.value, scope);
+  await signOutSession(getRequestCookie(SESSION_COOKIE_NAME, request), scope);
 
-  const response = NextResponse.json(
+  const response = Response.json(
     { ok: true },
     { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );
 
   if (scope !== 'others') {
-    response.cookies.set(SESSION_COOKIE_NAME, '', {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 0,
-    });
+    return withSetCookies(response, [
+      serializeCookie(SESSION_COOKIE_NAME, '', {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 0,
+      }),
+    ]);
   }
 
   return response;

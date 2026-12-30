@@ -17,8 +17,6 @@
 // revoke and re-issue.
 // ============================================================
 
-import { NextResponse } from 'next/server';
-
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   clampExpiryDays,
@@ -155,13 +153,13 @@ export async function GET() {
 
     if (error) {
       console.error('[GET /api/account/invitations] fetch error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.invitations.loadFailed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ invitations: data ?? [] });
+    return Response.json({ invitations: data ?? [] });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -192,7 +190,7 @@ export async function POST(request: Request) {
       // The DB CHECK already rejects 'owner', but failing fast
       // here gives a clearer 400 than the eventual constraint
       // violation surfaced as a 500.
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.invitations.roleInvalid') },
         { status: 400 }
       );
@@ -211,7 +209,7 @@ export async function POST(request: Request) {
     if (typeof body?.label === 'string') {
       const trimmed = body.label.trim();
       if (trimmed.length > MAX_LABEL_LEN) {
-        return NextResponse.json(
+        return Response.json(
           {
             error: t('account.invitations.labelTooLong', {
               max: MAX_LABEL_LEN,
@@ -240,13 +238,13 @@ export async function POST(request: Request) {
 
     if (error || !data) {
       console.error('[POST /api/account/invitations] insert error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.invitations.createFailed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json(
+    return Response.json(
       {
         invitation: data,
         // Plaintext payload — visible to the admin exactly once.

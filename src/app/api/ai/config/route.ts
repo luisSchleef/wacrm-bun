@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import {
   getCurrentAccount,
   requireRole,
@@ -21,7 +20,7 @@ import { getT } from '@/lib/i18n/translate';
 const t = getT('Api');
 
 function bad(message: string) {
-  return NextResponse.json({ error: message }, { status: 400 });
+  return Response.json({ error: message }, { status: 400 });
 }
 
 /**
@@ -47,17 +46,17 @@ export async function GET() {
 
     if (error) {
       console.error('[ai/config GET] fetch error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.loadConfigFailed') },
         { status: 500 }
       );
     }
 
-    if (!data) return NextResponse.json({ configured: false });
+    if (!data) return Response.json({ configured: false });
     // The keys are selected only to derive the has_* flags; neither is
     // returned to the client.
     const { api_key, embeddings_api_key, ...safe } = data;
-    return NextResponse.json({
+    return Response.json({
       configured: true,
       has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
@@ -216,7 +215,7 @@ export async function POST(request: Request) {
         });
       } catch (err) {
         if (err instanceof AiError) {
-          return NextResponse.json(
+          return Response.json(
             { error: err.message, code: err.code },
             { status: 400 }
           );
@@ -233,7 +232,7 @@ export async function POST(request: Request) {
         await embedTexts(rawEmbeddingsKey, ['ping']);
       } catch (err) {
         if (err instanceof AiError) {
-          return NextResponse.json(
+          return Response.json(
             {
               error: t('ai.embeddingsKeyError', { message: err.message }),
               code: err.code,
@@ -272,7 +271,7 @@ export async function POST(request: Request) {
         .eq('account_id', accountId);
       if (upErr) {
         console.error('[ai/config POST] update error:', upErr);
-        return NextResponse.json(
+        return Response.json(
           { error: t('ai.saveConfigFailed') },
           { status: 500 }
         );
@@ -288,14 +287,14 @@ export async function POST(request: Request) {
         });
       if (insErr) {
         console.error('[ai/config POST] insert error:', insErr);
-        return NextResponse.json(
+        return Response.json(
           { error: t('ai.saveConfigFailed') },
           { status: 500 }
         );
       }
     }
 
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -316,12 +315,12 @@ export async function DELETE() {
       .eq('account_id', accountId);
     if (error) {
       console.error('[ai/config DELETE] error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.deleteConfigFailed') },
         { status: 500 }
       );
     }
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (err) {
     return toErrorResponse(err);
   }

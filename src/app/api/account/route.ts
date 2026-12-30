@@ -11,8 +11,6 @@
 //   without buying anything.
 // ============================================================
 
-import { NextResponse } from 'next/server';
-
 import {
   requireRole,
   getCurrentAccount,
@@ -30,7 +28,7 @@ const t = getT('Api');
 export async function GET() {
   try {
     const ctx = await getCurrentAccount();
-    return NextResponse.json({
+    return Response.json({
       account: ctx.account,
       role: ctx.role,
     });
@@ -61,7 +59,7 @@ export async function PATCH(request: Request) {
     const rawName = body?.name;
 
     if (typeof rawName !== 'string') {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.nameMustBeString') },
         { status: 400 }
       );
@@ -69,13 +67,10 @@ export async function PATCH(request: Request) {
 
     const name = rawName.trim();
     if (name.length === 0) {
-      return NextResponse.json(
-        { error: t('account.nameEmpty') },
-        { status: 400 }
-      );
+      return Response.json({ error: t('account.nameEmpty') }, { status: 400 });
     }
     if (name.length > MAX_NAME_LEN) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.nameTooLong', { max: MAX_NAME_LEN }) },
         { status: 400 }
       );
@@ -93,13 +88,13 @@ export async function PATCH(request: Request) {
 
     if (error) {
       console.error('[PATCH /api/account] update error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.updateFailed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ account: data });
+    return Response.json({ account: data });
   } catch (err) {
     return toErrorResponse(err);
   }

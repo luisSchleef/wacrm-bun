@@ -1,4 +1,4 @@
-import { NextResponse, after } from 'next/server';
+import { scheduleAfter } from '@/server/context';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   checkRateLimit,
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
         ? body.conversation_id
         : '';
     if (!conversationId) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.conversationIdRequired') },
         { status: 400 }
       );
@@ -61,13 +61,13 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (convErr) {
       console.error('[ai/draft] conversation lookup error:', convErr);
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.failedToLoadConversation') },
         { status: 500 }
       );
     }
     if (!conversation) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.conversationNotFound') },
         { status: 404 }
       );
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       });
     });
     if (!config) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('ai.notConfigured'),
           code: 'ai_not_configured',
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     // Nothing to draft from — a brand-new thread with no customer text
     // would otherwise produce a nonsensical reply-to-nothing.
     if (messages.length === 0) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('ai.noMessages'),
           code: 'no_messages',
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
     // must not fail or delay the draft the agent is waiting on, so:
     //  - the whole thing is wrapped (constructing the admin client throws
     //    if the service-role key is unset — that must not 500 the draft);
-    after(async () => {
+    scheduleAfter(async () => {
       try {
         await logAiUsage(supabaseAdmin(), {
           accountId,
@@ -145,10 +145,10 @@ export async function POST(request: Request) {
       }
     });
 
-    return NextResponse.json({ draft: text });
+    return Response.json({ draft: text });
   } catch (err) {
     if (err instanceof AiError) {
-      return NextResponse.json(
+      return Response.json(
         { error: err.message, code: err.code },
         { status: err.status }
       );

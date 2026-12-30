@@ -17,8 +17,6 @@
 // as invite links. If the admin loses it, they revoke and re-issue.
 // ============================================================
 
-import { NextResponse } from 'next/server';
-
 import {
   getCurrentAccount,
   requireRole,
@@ -59,13 +57,13 @@ export async function GET() {
 
     if (error) {
       console.error('[GET /api/account/api-keys] fetch error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.apiKeys.loadFailed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ keys: data ?? [] });
+    return Response.json({ keys: data ?? [] });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -89,13 +87,13 @@ export async function POST(request: Request) {
 
     const rawName = typeof body?.name === 'string' ? body.name.trim() : '';
     if (!rawName) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.apiKeys.nameRequired') },
         { status: 400 }
       );
     }
     if (rawName.length > MAX_NAME_LEN) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.apiKeys.nameTooLong', { max: MAX_NAME_LEN }) },
         { status: 400 }
       );
@@ -105,7 +103,7 @@ export async function POST(request: Request) {
     // only call the scope-free endpoints (e.g. GET /api/v1/me).
     const scopes = normalizeScopes(body?.scopes ?? []);
     if (scopes === null) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.apiKeys.scopesInvalid') },
         { status: 400 }
       );
@@ -142,13 +140,13 @@ export async function POST(request: Request) {
 
     if (error || !data) {
       console.error('[POST /api/account/api-keys] insert error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.apiKeys.createFailed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json(
+    return Response.json(
       {
         key: data,
         // Plaintext — shown to the admin exactly once.

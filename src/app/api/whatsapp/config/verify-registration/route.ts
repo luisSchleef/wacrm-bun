@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   getSessionUser,
@@ -51,7 +50,7 @@ export async function GET() {
   // whatsapp_config is per account (017), so teammates see the same state.
   const accountId = await resolveProfileAccountId(supabase, user.id);
   if (!accountId) {
-    return NextResponse.json({
+    return Response.json({
       live: false,
       checks: { config_exists: false },
       message: t('common.profileNotLinked'),
@@ -65,7 +64,7 @@ export async function GET() {
     .maybeSingle();
 
   if (!config) {
-    return NextResponse.json({
+    return Response.json({
       live: false,
       checks: { config_exists: false },
       message: t('whatsappConfig.noConfigShort'),
@@ -76,7 +75,7 @@ export async function GET() {
   try {
     accessToken = decrypt(config.access_token);
   } catch {
-    return NextResponse.json({
+    return Response.json({
       live: false,
       checks: {
         config_exists: true,
@@ -147,7 +146,7 @@ export async function GET() {
     (checks.waba_subscribed_to_app ?? false) &&
     checks.locally_marked_registered;
 
-  return NextResponse.json({
+  return Response.json({
     live,
     checks,
     errors,

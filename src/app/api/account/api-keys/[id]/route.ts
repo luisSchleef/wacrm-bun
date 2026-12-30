@@ -12,8 +12,6 @@
 // set, `findActiveKeyByHash` returns null and the key 401s.
 // ============================================================
 
-import { NextResponse } from 'next/server';
-
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   checkRateLimit,
@@ -54,20 +52,20 @@ export async function DELETE(
 
     if (error) {
       console.error('[DELETE /api/account/api-keys/[id]] error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.apiKeys.revokeFailed') },
         { status: 500 }
       );
     }
     if (!data) {
       // Either no such key in this account, or it was already revoked.
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.apiKeys.notFoundOrRevoked') },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (err) {
     return toErrorResponse(err);
   }

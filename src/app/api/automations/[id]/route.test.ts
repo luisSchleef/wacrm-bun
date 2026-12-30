@@ -36,15 +36,6 @@ const h = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('next/server', () => ({
-  NextResponse: {
-    json: (body: unknown, init?: { status?: number }) => ({
-      body,
-      status: init?.status ?? 200,
-    }),
-  },
-}));
-
 // The handlers no longer reach for the cookie-scoped SSR client, but
 // keep it mocked: without this the pre-patch code under test would fail
 // on `next/headers` instead of on the tenancy assertion, which would
@@ -191,14 +182,13 @@ describe('automations/[id] tenancy (GHSA-xvrq-88hg-44q6)', () => {
   it('still serves a member of the automation own account', async () => {
     h.state.callerAccountId = 'acc-old';
 
-    const get = (await GET(new Request('http://t/'), {
+    const get = await GET(new Request('http://t/'), {
       params,
-    })) as unknown as {
-      status: number;
-      body: { automation: { id: string } };
-    };
+    });
     expect(get.status).toBe(200);
-    expect(get.body.automation.id).toBe('auto-1');
+    expect(
+      ((await get.json()) as { automation: { id: string } }).automation.id
+    ).toBe('auto-1');
 
     const patch = (await PATCH(
       new Request('http://t/', {
@@ -218,11 +208,11 @@ describe('automations/[id] tenancy (GHSA-xvrq-88hg-44q6)', () => {
   it('deletes exactly the caller account row', async () => {
     h.state.callerAccountId = 'acc-old';
 
-    const del = (await DELETE(new Request('http://t/'), {
+    const del = await DELETE(new Request('http://t/'), {
       params,
-    })) as unknown as { status: number; body: unknown };
+    });
     expect(del.status).toBe(200);
-    expect(del.body).toEqual({ ok: true });
+    expect(await del.json()).toEqual({ ok: true });
     expect(h.state.writes).toEqual([
       {
         table: 'automations',

@@ -12,8 +12,6 @@
 //   phase: "agent/viewer sees names only".
 // ============================================================
 
-import { NextResponse } from 'next/server';
-
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { canManageMembers, isAccountRole } from '@/lib/auth/roles';
 import type { AccountMember } from '@/types';
@@ -44,7 +42,7 @@ export async function GET() {
 
     if (error) {
       console.error('[GET /api/account/members] fetch error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.members.loadFailed') },
         { status: 500 }
       );
@@ -69,7 +67,7 @@ export async function GET() {
       ];
     });
 
-    return NextResponse.json({ members });
+    return Response.json({ members });
   } catch (err) {
     return toErrorResponse(err);
   }

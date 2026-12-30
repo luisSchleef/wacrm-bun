@@ -6,15 +6,6 @@ const h = vi.hoisted(() => ({
   ranges: [] as [number, number][],
 }));
 
-vi.mock('next/server', () => ({
-  NextResponse: {
-    json: (body: unknown, init?: { status?: number }) => ({
-      body,
-      status: init?.status ?? 200,
-    }),
-  },
-}));
-
 vi.mock('@/lib/auth/account', () => ({
   requireRole: async () => ({
     accountId: 'acc-1',
@@ -52,13 +43,11 @@ type UsageBody = {
   daily: { date: string; tokens: number; calls: number }[];
 };
 
-function get(query: string) {
-  return GET(
-    new Request(`http://t/api/ai/usage?${query}`)
-  ) as unknown as Promise<{
-    status: number;
-    body: UsageBody;
-  }>;
+async function get(
+  query: string
+): Promise<{ status: number; body: UsageBody }> {
+  const res = await GET(new Request(`http://t/api/ai/usage?${query}`));
+  return { status: res.status, body: (await res.json()) as UsageBody };
 }
 
 function row(createdAt: string, tokens = 10) {

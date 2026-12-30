@@ -1,4 +1,4 @@
-import { NextResponse, after } from 'next/server';
+import { scheduleAfter } from '@/server/context';
 import { dbAdmin } from '@/lib/db/admin';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { markRegisteredFromInbound } from '@/lib/whatsapp/registration-from-inbound';
@@ -41,12 +41,10 @@ import {
 } from '@/lib/whatsapp/template-webhook';
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync';
 
-// The `after()` callback in POST runs within this route's max duration.
+// The `scheduleAfter()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
 // give it headroom beyond the platform default (Vercel clamps this to the
 // plan's ceiling). Tune as needed.
-export const maxDuration = 60;
-
 function supabaseAdmin() {
   return dbAdmin();
 }
@@ -176,7 +174,7 @@ export async function GET(request: Request) {
     const verifyToken = searchParams.get('hub.verify_token');
 
     if (mode !== 'subscribe' || !challenge || !verifyToken) {
-      return NextResponse.json(
+      return Response.json(
         { error: 'Missing verification parameters' },
         { status: 400 }
       );
@@ -189,10 +187,7 @@ export async function GET(request: Request) {
 
     if (configError || !configs) {
       console.error('Error fetching configs for verification:', configError);
-      return NextResponse.json(
-        { error: 'Verification failed' },
-        { status: 403 }
-      );
+      return Response.json({ error: 'Verification failed' }, { status: 403 });
     }
 
     // Check if any config's verify_token matches. Also collect the
@@ -236,16 +231,13 @@ export async function GET(request: Request) {
       });
     }
 
-    return NextResponse.json(
+    return Response.json(
       { error: 'Verification token mismatch' },
       { status: 403 }
     );
   } catch (error) {
     console.error('Error in webhook GET verification:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return Response.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -256,7 +248,7 @@ export async function POST(request: Request) {
   const rawBody = await readCappedBody(request);
   if (rawBody === null) {
     console.warn('[webhook] rejected oversized payload');
-    return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+    return Response.json({ error: 'Payload too large' }, { status: 413 });
   }
   const signature = request.headers.get('x-hub-signature-256');
 
@@ -266,31 +258,31 @@ export async function POST(request: Request) {
     // loudly if a misconfiguration causes signatures to stop matching,
     // rather than silently eating events.
     console.warn('[webhook] rejected request with invalid signature');
-    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+    return Response.json({ error: 'Invalid signature' }, { status: 401 });
   }
 
   let body: { entry?: WhatsAppWebhookEntry[] };
   try {
     body = JSON.parse(rawBody);
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
   // Process AFTER the response so we ack Meta within their ~20s timeout
   // (a slow ack triggers Meta retries + duplicate inserts), while still
   // guaranteeing the work runs to completion.
   //
-  // This MUST use `after()` rather than a detached `processWebhook(body)`
+  // This MUST use `scheduleAfter()` rather than a detached `processWebhook(body)`
   // promise: on serverless platforms (we run on Vercel) the function can
   // be frozen or terminated the moment the response is sent, so a floating
   // promise's DB writes are not guaranteed to finish. That dropped a
   // non-deterministic *subset* of inbound messages — contacts/conversations
   // were created but the message insert never landed, leaving conversations
   // that show in the inbox with an empty thread, and no logs to explain it
-  // (see issue #301). `after()` hands the callback to the runtime, which
+  // (see issue #301). `scheduleAfter()` hands the callback to the runtime, which
   // keeps the function alive until it resolves (within the route's
   // maxDuration).
-  after(async () => {
+  scheduleAfter(async () => {
     try {
       await processWebhook(body, signer);
     } catch (error) {
@@ -298,7 +290,7 @@ export async function POST(request: Request) {
     }
   });
 
-  return NextResponse.json({ status: 'received' }, { status: 200 });
+  return Response.json({ status: 'received' }, { status: 200 });
 }
 
 async function resolveAccountForPhoneNumber(
@@ -960,7 +952,7 @@ async function processMessage(
     automationTriggers.unshift('new_contact_created');
   if (isFirstInboundMessage)
     automationTriggers.unshift('first_inbound_message');
-  // Awaited — not fire-and-forget. We're inside the route's `after()`
+  // Awaited — not fire-and-forget. We're inside the route's `scheduleAfter()`
   // block, which only keeps the function alive for promises it can see, so
   // a detached dispatch can be frozen part-way through: the log row is
   // inserted, then the steps never run. That is issue #301's failure mode
@@ -985,7 +977,7 @@ async function processMessage(
 
   // AI auto-reply. Runs only for plain-text inbound the deterministic
   // flow runner did NOT consume (flows win over the LLM), and only when
-  // the account has enabled it. Awaited inside `after()` (same reason as
+  // the account has enabled it. Awaited inside `scheduleAfter()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
   if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
@@ -1001,7 +993,7 @@ async function processMessage(
   }
 
   // message.received webhook (public API). Awaited — not fire-and-forget
-  // — because we're inside the route's `after()` block, which only keeps
+  // — because we're inside the route's `scheduleAfter()` block, which only keeps
   // the function alive for promises it can see; a detached promise could
   // be frozen before it delivers. `dispatchWebhookEvent` early-exits
   // when the account has no matching endpoint and never throws.

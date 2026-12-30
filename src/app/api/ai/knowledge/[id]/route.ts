@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import {
   getCurrentAccount,
   requireRole,
@@ -33,17 +32,14 @@ export async function GET(_request: Request, { params }: Params) {
       .maybeSingle();
     if (error) {
       console.error('[ai/knowledge/[id] GET] error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.loadDocFailed') },
         { status: 500 }
       );
     }
     if (!data)
-      return NextResponse.json(
-        { error: t('common.notFound') },
-        { status: 404 }
-      );
-    return NextResponse.json(data);
+      return Response.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json(data);
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -66,19 +62,16 @@ export async function PATCH(request: Request, { params }: Params) {
     const content =
       typeof body?.content === 'string' ? body.content.trim() : undefined;
     if (title === undefined && content === undefined) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.nothingToUpdate') },
         { status: 400 }
       );
     }
     if (title !== undefined && !title) {
-      return NextResponse.json(
-        { error: t('common.titleEmpty') },
-        { status: 400 }
-      );
+      return Response.json({ error: t('common.titleEmpty') }, { status: 400 });
     }
     if (content !== undefined && !content) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.contentEmpty') },
         { status: 400 }
       );
@@ -97,16 +90,13 @@ export async function PATCH(request: Request, { params }: Params) {
       .maybeSingle();
     if (error) {
       console.error('[ai/knowledge/[id] PATCH] error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.updateDocFailed') },
         { status: 500 }
       );
     }
     if (!updated)
-      return NextResponse.json(
-        { error: t('common.notFound') },
-        { status: 404 }
-      );
+      return Response.json({ error: t('common.notFound') }, { status: 404 });
 
     if (content !== undefined) {
       const { key: embeddingsApiKey, corrupt } =
@@ -126,7 +116,7 @@ export async function PATCH(request: Request, { params }: Params) {
             ? err.message
             : t('ai.knowledge.indexingFailed');
         console.error('[ai/knowledge/[id] PATCH] ingest error:', err);
-        return NextResponse.json(
+        return Response.json(
           {
             success: true,
             warning: t('ai.knowledge.updatedNotIndexed', { message }),
@@ -143,21 +133,21 @@ export async function PATCH(request: Request, { params }: Params) {
           '[ai/knowledge/[id] PATCH] embedding error:',
           ingest.embedError
         );
-        return NextResponse.json({
+        return Response.json({
           success: true,
           keyword_only: true,
           warning: t('ai.knowledge.updatedIndexFailed', { message }),
         });
       }
       if (corrupt) {
-        return NextResponse.json({
+        return Response.json({
           success: true,
           warning: t('ai.knowledge.updatedKeywordOnly'),
         });
       }
     }
 
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -177,12 +167,12 @@ export async function DELETE(_request: Request, { params }: Params) {
       .eq('id', id);
     if (error) {
       console.error('[ai/knowledge/[id] DELETE] error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.deleteDocFailed') },
         { status: 500 }
       );
     }
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (err) {
     return toErrorResponse(err);
   }

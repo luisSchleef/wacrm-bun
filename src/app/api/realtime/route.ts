@@ -1,19 +1,15 @@
-import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { SESSION_COOKIE_NAME } from '@/lib/auth/cookie-token';
 import { verifySession } from '@/lib/auth/session-store';
 import { getRealtimeHub } from '@/lib/realtime/hub';
-
-export const dynamic = 'force-dynamic';
+import { getRequestCookie } from '@/server/context';
 
 export async function GET(request: Request) {
-  const cookieStore = await cookies();
   const session = await verifySession(
-    cookieStore.get(SESSION_COOKIE_NAME)?.value
+    getRequestCookie(SESSION_COOKIE_NAME, request)
   );
   if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   let ctx;
@@ -24,7 +20,7 @@ export async function GET(request: Request) {
   }
 
   if (ctx.userId !== session.user.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const encoder = new TextEncoder();

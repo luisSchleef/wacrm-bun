@@ -6,15 +6,6 @@ const h = vi.hoisted(() => ({
   ingest: vi.fn(),
 }));
 
-vi.mock('next/server', () => ({
-  NextResponse: {
-    json: (body: unknown, init?: { status?: number }) => ({
-      body,
-      status: init?.status ?? 200,
-    }),
-  },
-}));
-
 vi.mock('@/lib/auth/account', () => ({
   requireRole: async () => ({
     accountId: 'acc-1',
@@ -43,11 +34,15 @@ vi.mock('@/lib/ai/knowledge', () => ({ ingestDocument: h.ingest }));
 import { POST } from './route';
 import { __resetRateLimitForTests } from '@/lib/rate-limit';
 
-function reindex() {
-  return POST() as unknown as Promise<{
-    status: number;
-    body: Record<string, unknown>;
-  }>;
+async function reindex(): Promise<{
+  status: number;
+  body: Record<string, unknown>;
+}> {
+  const res = await POST();
+  return {
+    status: res.status,
+    body: (await res.json()) as Record<string, unknown>,
+  };
 }
 
 beforeEach(() => {

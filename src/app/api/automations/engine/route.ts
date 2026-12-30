@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
 import {
@@ -34,10 +33,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   if (!body?.trigger_type) {
-    return NextResponse.json(
-      { error: 'trigger_type required' },
-      { status: 400 }
-    );
+    return Response.json({ error: 'trigger_type required' }, { status: 400 });
   }
 
   await runAutomationsForTrigger({
@@ -47,5 +43,5 @@ export async function POST(request: Request) {
     context: body.context ?? {},
   });
 
-  return NextResponse.json({ ok: true });
+  return Response.json({ ok: true });
 }

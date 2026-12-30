@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import {
   getCurrentAccount,
   requireRole,
@@ -31,12 +30,12 @@ export async function GET() {
       .order('updated_at', { ascending: false });
     if (error) {
       console.error('[ai/knowledge GET] error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.loadKbFailed') },
         { status: 500 }
       );
     }
-    return NextResponse.json({ documents: data ?? [] });
+    return Response.json({ documents: data ?? [] });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -59,7 +58,7 @@ export async function POST(request: Request) {
     const content =
       typeof body?.content === 'string' ? body.content.trim() : '';
     if (!title || !content) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.titleContentRequired') },
         { status: 400 }
       );
@@ -72,7 +71,7 @@ export async function POST(request: Request) {
       .single();
     if (error || !doc) {
       console.error('[ai/knowledge POST] insert error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.saveDocFailed') },
         { status: 500 }
       );
@@ -93,7 +92,7 @@ export async function POST(request: Request) {
       const message =
         err instanceof AiError ? err.message : t('ai.knowledge.indexingFailed');
       console.error('[ai/knowledge POST] ingest error:', err);
-      return NextResponse.json(
+      return Response.json(
         {
           success: true,
           id: doc.id,
@@ -108,7 +107,7 @@ export async function POST(request: Request) {
           ? ingest.embedError.message
           : t('ai.knowledge.indexingFailed');
       console.error('[ai/knowledge POST] embedding error:', ingest.embedError);
-      return NextResponse.json({
+      return Response.json({
         success: true,
         id: doc.id,
         keyword_only: true,
@@ -117,13 +116,13 @@ export async function POST(request: Request) {
     }
 
     if (corrupt) {
-      return NextResponse.json({
+      return Response.json({
         success: true,
         id: doc.id,
         warning: t('ai.knowledge.savedKeywordOnly'),
       });
     }
-    return NextResponse.json({ success: true, id: doc.id });
+    return Response.json({ success: true, id: doc.id });
   } catch (err) {
     return toErrorResponse(err);
   }

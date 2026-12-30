@@ -10,12 +10,11 @@
 //   - Both at once (`scope: 'all'`).
 //
 // Responds 202 as soon as the pass is claimed and planned; the fan-out
-// runs in `after()`. Poll the broadcast row for progress, same as the
+// runs in `scheduleAfter()`. Poll the broadcast row for progress, same as the
 // public API's create endpoint.
 // ============================================================
 
-import { NextResponse } from 'next/server';
-import { after } from 'next/server';
+import { scheduleAfter } from '@/server/context';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
@@ -42,8 +41,6 @@ import { getT } from '@/lib/i18n/translate';
 const t = getT('Api');
 
 // The fan-out below is sequential over up to 1 000 recipients.
-export const maxDuration = 300;
-
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -75,7 +72,7 @@ export async function POST(
     // UPDATE, so exactly one caller wins.
     const claimed = await claimBroadcastDelivery(supabase, accountId, id);
     if (!claimed) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('broadcast.alreadyRunning'),
         },
@@ -92,13 +89,13 @@ export async function POST(
     );
 
     await markBroadcastSending(supabase, id);
-    claimedId = null; // ownership passes to the after() block
+    claimedId = null; // ownership passes to the scheduleAfter() block
 
     // Service-role client for the fan-out: it outlives the request, and
     // every id in the plan was already resolved through an
     // account-scoped read above.
     const admin = supabaseAdmin();
-    after(async () => {
+    scheduleAfter(async () => {
       try {
         await deliverBroadcast(admin, plan);
       } catch (err) {
@@ -113,7 +110,7 @@ export async function POST(
       }
     });
 
-    return NextResponse.json(
+    return Response.json(
       {
         success: true,
         broadcast_id: id,
@@ -136,7 +133,7 @@ export async function POST(
       );
     }
     if (error instanceof BroadcastError) {
-      return NextResponse.json(
+      return Response.json(
         { error: error.message, code: error.code },
         { status: error.status }
       );

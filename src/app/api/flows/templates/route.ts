@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { listFlowTemplates } from '@/lib/flows/templates';
 import { getT } from '@/lib/i18n/translate';
@@ -21,10 +20,7 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json(
-      { error: t('common.unauthorized') },
-      { status: 401 }
-    );
+    return Response.json({ error: t('common.unauthorized') }, { status: 401 });
   }
   // Shallow shape so the client gallery doesn't have to know about
   // the full node tree.
@@ -36,5 +32,5 @@ export async function GET() {
     trigger_type: t.trigger_type,
     node_count: t.nodes.length,
   }));
-  return NextResponse.json({ templates });
+  return Response.json({ templates });
 }

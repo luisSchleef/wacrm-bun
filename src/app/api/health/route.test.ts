@@ -4,11 +4,6 @@ const db = vi.hoisted(() => ({
   outcome: { error: null } as { error: unknown } | Error,
 }));
 
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  connection: async () => {},
-}));
-
 vi.mock('@/lib/flows/admin-client', () => ({
   supabaseAdmin: () => {
     const builder = {

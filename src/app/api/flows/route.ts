@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
@@ -42,7 +41,7 @@ async function requireUser(): Promise<
 export async function GET() {
   const guard = await requireUser();
   if (!guard.ok) {
-    return NextResponse.json(guard.body, { status: guard.status });
+    return Response.json(guard.body, { status: guard.status });
   }
   const { supabase } = guard;
 
@@ -51,9 +50,9 @@ export async function GET() {
     .select('*')
     .order('created_at', { ascending: false });
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ flows: data ?? [] });
+  return Response.json({ flows: data ?? [] });
 }
 
 export async function POST(request: Request) {
@@ -68,7 +67,7 @@ export async function POST(request: Request) {
 
   const guard = await requireUser();
   if (!guard.ok) {
-    return NextResponse.json(guard.body, { status: guard.status });
+    return Response.json(guard.body, { status: guard.status });
   }
   const { userId, supabase } = guard;
 
@@ -82,7 +81,7 @@ export async function POST(request: Request) {
     .single();
   const accountId = profile?.account_id as string | undefined;
   if (!accountId) {
-    return NextResponse.json(
+    return Response.json(
       { error: t('common.profileNotLinked') },
       { status: 403 }
     );
@@ -102,10 +101,7 @@ export async function POST(request: Request) {
     template_slug?: string;
   } | null;
   if (!body) {
-    return NextResponse.json(
-      { error: t('common.invalidJson') },
-      { status: 400 }
-    );
+    return Response.json({ error: t('common.invalidJson') }, { status: 400 });
   }
 
   const admin = supabaseAdmin();
@@ -114,7 +110,7 @@ export async function POST(request: Request) {
   if (body.template_slug) {
     const template = getFlowTemplate(body.template_slug);
     if (!template) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('flows.unknownTemplate', {
             slug: String(body.template_slug),
@@ -138,7 +134,7 @@ export async function POST(request: Request) {
       .select()
       .single();
     if (flowErr || !flow) {
-      return NextResponse.json(
+      return Response.json(
         { error: flowErr?.message ?? t('flows.insertFailed') },
         { status: 500 }
       );
@@ -157,18 +153,15 @@ export async function POST(request: Request) {
         // sit as an empty draft. CASCADE on flow_id removes the
         // (probably zero) nodes too.
         await admin.from('flows').delete().eq('id', flow.id);
-        return NextResponse.json({ error: nodesErr.message }, { status: 500 });
+        return Response.json({ error: nodesErr.message }, { status: 500 });
       }
     }
-    return NextResponse.json({ flow }, { status: 201 });
+    return Response.json({ flow }, { status: 201 });
   }
 
   // -------- Plain (empty) create path --------
   if (!body.name?.trim()) {
-    return NextResponse.json(
-      { error: t('flows.nameRequired') },
-      { status: 400 }
-    );
+    return Response.json({ error: t('flows.nameRequired') }, { status: 400 });
   }
   const trigger_type = body.trigger_type ?? 'keyword';
 
@@ -186,10 +179,10 @@ export async function POST(request: Request) {
     .select()
     .single();
   if (error || !data) {
-    return NextResponse.json(
+    return Response.json(
       { error: error?.message ?? t('common.insertFailed') },
       { status: 500 }
     );
   }
-  return NextResponse.json({ flow: data }, { status: 201 });
+  return Response.json({ flow: data }, { status: 201 });
 }

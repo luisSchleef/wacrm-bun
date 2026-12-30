@@ -1,5 +1,4 @@
 import { timingSafeEqual } from 'node:crypto';
-import { NextResponse } from 'next/server';
 import { loadDueExecutions } from '@/lib/automations/due-executions';
 import {
   claimPendingExecution,
@@ -23,7 +22,7 @@ import type { AutomationContext } from '@/lib/automations/engine';
 export async function GET(request: Request) {
   const expected = process.env.AUTOMATION_CRON_SECRET;
   if (!expected) {
-    return NextResponse.json({ error: 'cron not configured' }, { status: 503 });
+    return Response.json({ error: 'cron not configured' }, { status: 503 });
   }
   const supplied = request.headers.get('x-cron-secret') ?? '';
   const suppliedBuf = Buffer.from(supplied);
@@ -32,7 +31,7 @@ export async function GET(request: Request) {
     suppliedBuf.length !== expectedBuf.length ||
     !timingSafeEqual(suppliedBuf, expectedBuf)
   ) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   // Close out wait_for_reply runs whose 24h reply window lapsed. The
@@ -45,10 +44,9 @@ export async function GET(request: Request) {
     new Date().toISOString()
   );
 
-  if (error)
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!due || due.length === 0)
-    return NextResponse.json({ processed: 0, expired, requeued });
+    return Response.json({ processed: 0, expired, requeued });
 
   let processed = 0;
   for (const row of due) {
@@ -72,5 +70,5 @@ export async function GET(request: Request) {
     processed++;
   }
 
-  return NextResponse.json({ processed, expired, requeued });
+  return Response.json({ processed, expired, requeued });
 }

@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { sendReactionMessage } from '@/lib/whatsapp/meta-api';
@@ -46,7 +45,7 @@ export async function POST(request: Request) {
     };
 
     if (!message_id || typeof emoji !== 'string') {
-      return NextResponse.json(
+      return Response.json(
         { error: t('react.idEmojiRequired') },
         { status: 400 }
       );
@@ -60,7 +59,7 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (msgError || !targetMessage) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('react.messageNotFound') },
         { status: 404 }
       );
@@ -69,7 +68,7 @@ export async function POST(request: Request) {
     if (!targetMessage.message_id) {
       // No Meta ID yet — usually a sending/failed agent message. We can't
       // tell Meta to react to a message it never received.
-      return NextResponse.json({ error: t('react.notSent') }, { status: 400 });
+      return Response.json({ error: t('react.notSent') }, { status: 400 });
     }
 
     const { data: conversation, error: convError } = await supabase
@@ -80,7 +79,7 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (convError || !conversation) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.conversationNotFound') },
         { status: 404 }
       );
@@ -93,7 +92,7 @@ export async function POST(request: Request) {
     // never gave us a number for (issue #519).
     const sendTarget = resolveContactSendTarget(contact);
     if (!sendTarget) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('react.contactNoPhone') },
         { status: 400 }
       );
@@ -107,7 +106,7 @@ export async function POST(request: Request) {
       .single();
 
     if (configError || !config) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.whatsappNotConfiguredDot') },
         { status: 400 }
       );
@@ -127,7 +126,7 @@ export async function POST(request: Request) {
       const message =
         err instanceof Error ? err.message : t('react.unknownMetaError');
       console.error('[whatsapp/react] Meta send failed:', message);
-      return NextResponse.json(
+      return Response.json(
         { error: t('react.metaError', { message }) },
         { status: 502 }
       );
@@ -139,7 +138,7 @@ export async function POST(request: Request) {
 
       if (delError) {
         console.error('[whatsapp/react] DB delete failed:', delError.message);
-        return NextResponse.json(
+        return Response.json(
           { error: t('react.dbDeleteFailed') },
           { status: 500 }
         );
@@ -160,14 +159,14 @@ export async function POST(request: Request) {
           '[whatsapp/react] DB upsert failed:',
           upsertError.message
         );
-        return NextResponse.json(
+        return Response.json(
           { error: t('react.dbUpsertFailed') },
           { status: 500 }
         );
       }
     }
 
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (error) {
     // requireRole throws Unauthorized/Forbidden; toErrorResponse maps
     // those to 401/403 and collapses anything else to a generic 500.

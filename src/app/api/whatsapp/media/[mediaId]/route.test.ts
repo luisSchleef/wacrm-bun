@@ -10,16 +10,6 @@ const h = vi.hoisted(() => ({
   openError: null as Error | null,
 }));
 
-vi.mock('next/server', () => ({
-  NextResponse: {
-    json: (body: unknown, init?: { status?: number }) =>
-      new Response(JSON.stringify(body), {
-        status: init?.status ?? 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-  },
-}));
-
 vi.mock('@/lib/db/server', () => ({
   createClient: async () => ({
     auth: {

@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   checkRateLimit,
@@ -35,7 +34,7 @@ export async function POST() {
       .eq('account_id', accountId);
     if (error) {
       console.error('[ai/knowledge/reindex] fetch error:', error);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.knowledge.loadDocsFailed') },
         { status: 500 }
       );
@@ -47,7 +46,7 @@ export async function POST() {
     // if a key is configured but can't be decrypted, don't quietly do a
     // lexical-only pass and report success. Stop and tell the admin.
     if (corrupt) {
-      return NextResponse.json(
+      return Response.json(
         {
           success: false,
           reindexed: 0,
@@ -87,7 +86,7 @@ export async function POST() {
       }
     }
 
-    return NextResponse.json({
+    return Response.json({
       success: failed.length === 0,
       reindexed,
       total,

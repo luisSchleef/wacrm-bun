@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { setAfterHookForTests } from '@/server/context';
 
 const mocks = vi.hoisted(() => ({
   afterCallbacks: [] as Array<() => unknown>,
@@ -6,13 +7,6 @@ const mocks = vi.hoisted(() => ({
   sendMessageToConversation: vi.fn(),
   dispatchWebhookEvent: vi.fn(),
   supabase: { __client: true },
-}));
-
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  after: (callback: () => unknown) => {
-    mocks.afterCallbacks.push(callback);
-  },
 }));
 
 vi.mock('@/lib/auth/api-context', () => ({
@@ -46,6 +40,9 @@ function sendRequest() {
 
 beforeEach(() => {
   mocks.afterCallbacks = [];
+  setAfterHookForTests((callback) => {
+    mocks.afterCallbacks.push(callback);
+  });
   mocks.resolveConversationByPhone.mockReset();
   mocks.sendMessageToConversation.mockReset();
   mocks.dispatchWebhookEvent.mockReset();
@@ -53,6 +50,10 @@ beforeEach(() => {
     messageId: 'm1',
     whatsappMessageId: 'wamid.1',
   });
+});
+
+afterEach(() => {
+  setAfterHookForTests(null);
 });
 
 describe('POST /api/v1/messages', () => {

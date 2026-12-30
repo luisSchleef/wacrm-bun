@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   ForbiddenError,
@@ -59,12 +58,12 @@ type TemplateIdContext = { params: Promise<{ id: string }> };
 
 async function readTemplateId(
   context: TemplateIdContext
-): Promise<{ ok: true; id: string } | { ok: false; response: NextResponse }> {
+): Promise<{ ok: true; id: string } | { ok: false; response: Response }> {
   const { id } = await context.params;
   if (!UUID_RE.test(id)) {
     return {
       ok: false,
-      response: NextResponse.json(
+      response: Response.json(
         { error: t('templates.invalidId') },
         { status: 400 }
       ),
@@ -95,14 +94,11 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
       .eq('account_id', accountId)
       .maybeSingle();
     if (lookupErr || !existing) {
-      return NextResponse.json(
-        { error: t('templates.notFound') },
-        { status: 404 }
-      );
+      return Response.json({ error: t('templates.notFound') }, { status: 404 });
     }
 
     if (!existing.meta_template_id) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.neverSubmitted'),
         },
@@ -111,7 +107,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
     }
 
     if (!EDITABLE_STATUSES.has(existing.status)) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.statusNotEditable', {
             status: String(existing.status),
@@ -122,7 +118,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
     }
 
     if (payload.category === 'Authentication') {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.authNotEditable'),
         },
@@ -133,7 +129,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
     try {
       validateTemplatePayload(payload);
     } catch (e) {
-      return NextResponse.json(
+      return Response.json(
         {
           error:
             e instanceof Error ? e.message : t('templates.validationFailed'),
@@ -144,7 +140,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
 
     const categoryChanged = payload.category !== existing.category;
     if (categoryChanged && !canEditTemplateCategory(existing.status)) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('templates.categoryLockedApproved') },
         { status: 400 }
       );
@@ -157,7 +153,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
         .eq('account_id', accountId)
         .single();
       if (configError || !config) {
-        return NextResponse.json(
+        return Response.json(
           { error: t('common.whatsappNotConfiguredDot') },
           { status: 400 }
         );
@@ -170,7 +166,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
       try {
         await ensureMediaHeaderHandle(payload, accessToken, accountId);
       } catch (e) {
-        return NextResponse.json(
+        return Response.json(
           {
             error:
               e instanceof Error
@@ -200,7 +196,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
           })
           .eq('id', id)
           .eq('account_id', accountId);
-        return NextResponse.json({ error: message }, { status: 502 });
+        return Response.json({ error: message }, { status: 502 });
       }
     }
 
@@ -221,7 +217,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
       .single();
 
     if (updErr) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.editedSaveFailed', { message: updErr.message }),
         },
@@ -229,7 +225,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
       );
     }
 
-    return NextResponse.json({
+    return Response.json({
       success: true,
       template: row,
       dry_run: isDryRun(),
@@ -239,7 +235,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
       return toErrorResponse(error);
     }
     console.error('Error editing template:', error);
-    return NextResponse.json(
+    return Response.json(
       {
         error:
           error instanceof Error ? error.message : t('templates.editFailed'),
@@ -266,10 +262,7 @@ export async function DELETE(_request: Request, context: TemplateIdContext) {
       .eq('account_id', accountId)
       .maybeSingle();
     if (lookupErr || !existing) {
-      return NextResponse.json(
-        { error: t('templates.notFound') },
-        { status: 404 }
-      );
+      return Response.json({ error: t('templates.notFound') }, { status: 404 });
     }
 
     if (existing.meta_template_id && !isDryRun()) {
@@ -279,7 +272,7 @@ export async function DELETE(_request: Request, context: TemplateIdContext) {
         .eq('account_id', accountId)
         .single();
       if (configError || !config || !config.waba_id) {
-        return NextResponse.json(
+        return Response.json(
           { error: t('templates.notConfiguredDelete') },
           { status: 400 }
         );
@@ -295,7 +288,7 @@ export async function DELETE(_request: Request, context: TemplateIdContext) {
       } catch (e) {
         const message =
           e instanceof Error ? e.message : t('templates.metaDeleteFailed');
-        return NextResponse.json({ error: message }, { status: 502 });
+        return Response.json({ error: message }, { status: 502 });
       }
     }
 
@@ -305,7 +298,7 @@ export async function DELETE(_request: Request, context: TemplateIdContext) {
       .eq('id', id)
       .eq('account_id', accountId);
     if (delErr) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('templates.deletedLocalFailed', { message: delErr.message }),
         },
@@ -313,13 +306,13 @@ export async function DELETE(_request: Request, context: TemplateIdContext) {
       );
     }
 
-    return NextResponse.json({ success: true, dry_run: isDryRun() });
+    return Response.json({ success: true, dry_run: isDryRun() });
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
       return toErrorResponse(error);
     }
     console.error('Error deleting template:', error);
-    return NextResponse.json(
+    return Response.json(
       {
         error:
           error instanceof Error ? error.message : t('templates.deleteFailed'),

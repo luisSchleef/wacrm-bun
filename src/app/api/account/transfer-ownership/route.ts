@@ -18,7 +18,6 @@
 //   silently hand their account away.
 // ============================================================
 
-import { NextResponse } from 'next/server';
 import type { PostgrestError } from '@/lib/db/types';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
@@ -31,18 +30,15 @@ import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Api');
 
-function rpcErrorToResponse(err: PostgrestError): NextResponse {
+function rpcErrorToResponse(err: PostgrestError): Response {
   if (err.code === '42501') {
-    return NextResponse.json({ error: err.message }, { status: 403 });
+    return Response.json({ error: err.message }, { status: 403 });
   }
   if (err.code === '22023') {
-    return NextResponse.json({ error: err.message }, { status: 400 });
+    return Response.json({ error: err.message }, { status: 400 });
   }
   console.error('[transfer-ownership] unexpected RPC error:', err);
-  return NextResponse.json(
-    { error: t('account.transferFailed') },
-    { status: 500 }
-  );
+  return Response.json({ error: t('account.transferFailed') }, { status: 500 });
 }
 
 // Crude shape check — full UUID validation happens DB-side when
@@ -78,7 +74,7 @@ export async function POST(request: Request) {
     const newOwnerUserId = body?.newOwnerUserId;
 
     if (!looksLikeUuid(newOwnerUserId)) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.newOwnerInvalid') },
         { status: 400 }
       );
@@ -90,7 +86,7 @@ export async function POST(request: Request) {
 
     if (error) return rpcErrorToResponse(error);
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (err) {
     return toErrorResponse(err);
   }

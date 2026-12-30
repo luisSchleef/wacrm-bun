@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
@@ -21,18 +20,14 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user)
-    return NextResponse.json(
-      { error: t('common.unauthorized') },
-      { status: 401 }
-    );
+    return Response.json({ error: t('common.unauthorized') }, { status: 401 });
 
   const { data, error } = await supabase
     .from('automations')
     .select('*')
     .order('created_at', { ascending: false });
-  if (error)
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ automations: data ?? [] });
+  if (error) return Response.json({ error: error.message }, { status: 500 });
+  return Response.json({ automations: data ?? [] });
 }
 
 export async function POST(request: Request) {
@@ -50,10 +45,7 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user)
-    return NextResponse.json(
-      { error: t('common.unauthorized') },
-      { status: 401 }
-    );
+    return Response.json({ error: t('common.unauthorized') }, { status: 401 });
 
   // Resolve the caller's account_id — `automations.account_id` is NOT
   // NULL post-017, so an INSERT without it trips the not-null constraint
@@ -65,7 +57,7 @@ export async function POST(request: Request) {
     .single();
   const accountId = profile?.account_id as string | undefined;
   if (!accountId) {
-    return NextResponse.json(
+    return Response.json(
       { error: t('common.profileNotLinked') },
       { status: 403 }
     );
@@ -73,10 +65,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   if (!body)
-    return NextResponse.json(
-      { error: t('common.invalidJson') },
-      { status: 400 }
-    );
+    return Response.json({ error: t('common.invalidJson') }, { status: 400 });
 
   const {
     name,
@@ -106,7 +95,7 @@ export async function POST(request: Request) {
   }
 
   if (!effectiveName || !effectiveTriggerType) {
-    return NextResponse.json(
+    return Response.json(
       { error: t('automations.nameTriggerRequired') },
       { status: 400 }
     );
@@ -130,7 +119,7 @@ export async function POST(request: Request) {
       ),
     ];
     if (issues.length > 0) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('automations.invalidActivateConfig'), issues },
         { status: 400 }
       );
@@ -153,7 +142,7 @@ export async function POST(request: Request) {
     .single();
 
   if (insertErr || !automation) {
-    return NextResponse.json(
+    return Response.json(
       { error: insertErr?.message ?? t('common.insertFailed') },
       { status: 500 }
     );
@@ -161,8 +150,8 @@ export async function POST(request: Request) {
 
   if (effectiveSteps && effectiveSteps.length > 0) {
     const err = await insertSteps(automation.id, effectiveSteps);
-    if (err) return NextResponse.json({ error: err }, { status: 500 });
+    if (err) return Response.json({ error: err }, { status: 500 });
   }
 
-  return NextResponse.json({ automation }, { status: 201 });
+  return Response.json({ automation }, { status: 201 });
 }

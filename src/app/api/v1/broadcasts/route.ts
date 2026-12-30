@@ -14,7 +14,7 @@
 //   }
 //
 // The broadcast + its recipient rows are persisted synchronously, then
-// the Meta fan-out runs in `after()` so the request returns fast. Poll
+// the Meta fan-out runs in `scheduleAfter()` so the request returns fast. Poll
 // `GET /api/v1/broadcasts/{id}` for progress.
 //
 // Response (202):
@@ -22,11 +22,11 @@
 //               "total_recipients", "accepted", "rejected" } }
 // ============================================================
 
-import { after } from 'next/server';
+import { scheduleAfter } from '@/server/context';
 
 import { requireApiKey } from '@/lib/auth/api-context';
 
-// The `after()` fan-out below sends to every recipient sequentially and
+// The `scheduleAfter()` fan-out below sends to every recipient sequentially and
 // runs within this route's max duration (the same constraint the
 // webhook route documents). Give it headroom beyond the platform
 // default so a modest batch isn't cut off mid-send — which would leave
@@ -34,7 +34,6 @@ import { requireApiKey } from '@/lib/auth/api-context';
 // bound, not a guarantee: a near-cap (MAX_RECIPIENTS) audience can
 // still exceed 60s, so very large sends should be split across
 // requests. A durable queue/cron drain is the complete fix (follow-up).
-export const maxDuration = 60;
 import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
 import { resolveAuditUserId, ContactError } from '@/lib/api/v1/contacts';
 import {
@@ -82,7 +81,7 @@ export async function POST(request: Request) {
     // Fan out after the response is sent. Uses the same service-role
     // client — no request-scoped auth needed for the Meta calls or
     // the account-scoped row updates.
-    after(() => deliverBroadcast(ctx.supabase, plan));
+    scheduleAfter(() => deliverBroadcast(ctx.supabase, plan));
 
     return ok(
       {

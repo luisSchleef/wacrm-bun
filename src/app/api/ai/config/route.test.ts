@@ -10,15 +10,6 @@ const h = vi.hoisted(() => ({
   updates: [] as Record<string, unknown>[],
 }));
 
-vi.mock('next/server', () => ({
-  NextResponse: {
-    json: (body: unknown, init?: { status?: number }) => ({
-      body,
-      status: init?.status ?? 200,
-    }),
-  },
-}));
-
 vi.mock('@/lib/auth/account', () => ({
   getCurrentAccount: async () => {
     throw new Error('not used');
@@ -94,13 +85,19 @@ vi.mock('@/lib/ai/embeddings', () => ({
 import { POST } from './route';
 import { __resetRateLimitForTests } from '@/lib/rate-limit';
 
-function post(body: Record<string, unknown>) {
-  return POST(
+async function post(
+  body: Record<string, unknown>
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const res = await POST(
     new Request('http://t/api/ai/config', {
       method: 'POST',
       body: JSON.stringify(body),
     })
-  ) as unknown as Promise<{ status: number; body: Record<string, unknown> }>;
+  );
+  return {
+    status: res.status,
+    body: (await res.json()) as Record<string, unknown>,
+  };
 }
 
 beforeEach(() => {

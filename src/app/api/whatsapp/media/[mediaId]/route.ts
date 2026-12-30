@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   getSessionUser,
@@ -25,10 +24,7 @@ export async function GET(
     const { mediaId } = await params;
 
     if (!mediaId || !isMetaMediaId(mediaId)) {
-      return NextResponse.json(
-        { error: t('media.idRequired') },
-        { status: 400 }
-      );
+      return Response.json({ error: t('media.idRequired') }, { status: 400 });
     }
 
     const session = await getSessionUser();
@@ -44,7 +40,7 @@ export async function GET(
     // whatsapp_config is per account, not per user.
     const accountId = await resolveProfileAccountId(supabase, user.id);
     if (!accountId) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.profileNotLinked') },
         { status: 403 }
       );
@@ -58,7 +54,7 @@ export async function GET(
       .single();
 
     if (configError || !config) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.whatsappNotConfigured') },
         { status: 400 }
       );
@@ -83,9 +79,6 @@ export async function GET(
     return new Response(stream, { status: 200, headers });
   } catch (error) {
     console.error('Error in WhatsApp media GET:', error);
-    return NextResponse.json(
-      { error: t('media.fetchFailed') },
-      { status: 500 }
-    );
+    return Response.json({ error: t('media.fetchFailed') }, { status: 500 });
   }
 }

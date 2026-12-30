@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { dbAdmin } from '@/lib/db/admin';
 import {
   ForbiddenError,
@@ -67,7 +66,7 @@ function metaFailure(
       fbtrace_id: explained.fbtraceId,
     }
   );
-  return NextResponse.json(
+  return Response.json(
     { error: explained.summary, meta: metaErrorPayload(explained) },
     { status: explained.httpStatus }
   );
@@ -96,7 +95,7 @@ export async function GET() {
 
     const accountId = await resolveProfileAccountId(supabase, user.id);
     if (!accountId) {
-      return NextResponse.json(
+      return Response.json(
         {
           connected: false,
           reason: 'no_account',
@@ -114,7 +113,7 @@ export async function GET() {
 
     if (configError) {
       console.error('Error fetching whatsapp_config:', configError);
-      return NextResponse.json(
+      return Response.json(
         {
           connected: false,
           reason: 'db_error',
@@ -125,7 +124,7 @@ export async function GET() {
     }
 
     if (!config) {
-      return NextResponse.json(
+      return Response.json(
         {
           connected: false,
           reason: 'no_config',
@@ -144,7 +143,7 @@ export async function GET() {
       accessToken = decrypt(config.access_token);
     } catch (err) {
       console.error('[whatsapp/config GET] Token decryption failed:', err);
-      return NextResponse.json(
+      return Response.json(
         {
           connected: false,
           reason: 'token_corrupted',
@@ -172,7 +171,7 @@ export async function GET() {
         '[whatsapp/config GET] Meta API verification failed:',
         explained.metaMessage
       );
-      return NextResponse.json(
+      return Response.json(
         {
           connected: false,
           reason: 'meta_api_error',
@@ -220,7 +219,7 @@ export async function GET() {
       }
     }
 
-    return NextResponse.json({
+    return Response.json({
       connected: true,
       phone_info: phoneInfo,
       waba_subscription: wabaSubscription,
@@ -228,7 +227,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error('Error in WhatsApp config GET:', error);
-    return NextResponse.json(
+    return Response.json(
       {
         connected: false,
         reason: 'unknown',
@@ -264,7 +263,7 @@ export async function POST(request: Request) {
     const { phone_number_id, waba_id, access_token, verify_token, pin } = body;
 
     if (!access_token || !phone_number_id) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('whatsappConfig.credentialsRequired') },
         { status: 400 }
       );
@@ -275,7 +274,7 @@ export async function POST(request: Request) {
     // named field, instead of letting Meta answer "(#100) Unsupported
     // get request" for a value we could have rejected up front.
     if (!isNumericMetaId(phone_number_id)) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('whatsappConfig.phoneIdDigits'),
           field: 'phone_number_id',
@@ -289,7 +288,7 @@ export async function POST(request: Request) {
       waba_id !== '' &&
       !isNumericMetaId(waba_id)
     ) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('whatsappConfig.wabaIdDigits'),
           field: 'waba_id',
@@ -304,7 +303,7 @@ export async function POST(request: Request) {
 
     if (pin !== undefined && pin !== null && pin !== '') {
       if (typeof pin !== 'string' || !/^\d{6}$/.test(pin)) {
-        return NextResponse.json(
+        return Response.json(
           { error: t('whatsappConfig.pinDigits') },
           { status: 400 }
         );
@@ -327,14 +326,14 @@ export async function POST(request: Request) {
 
     if (claimedError) {
       console.error('Error checking phone_number_id ownership:', claimedError);
-      return NextResponse.json(
+      return Response.json(
         { error: t('whatsappConfig.validateFailed') },
         { status: 500 }
       );
     }
 
     if (claimed) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('whatsappConfig.numberLinkedElsewhere'),
         },
@@ -368,7 +367,7 @@ export async function POST(request: Request) {
         return metaFailure(err, 'waba_phone_numbers', metaCtx);
       }
       if (!phoneNumberBelongsToWaba(wabaNumbers, phone_number_id)) {
-        return NextResponse.json(
+        return Response.json(
           {
             error: describeWabaPhoneMismatch(
               wabaNumbers,
@@ -415,7 +414,7 @@ export async function POST(request: Request) {
       const message =
         err instanceof Error ? err.message : 'Unknown encryption error';
       console.error('Encryption failed:', message);
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('whatsappConfig.encryptFailed'),
         },
@@ -531,7 +530,7 @@ export async function POST(request: Request) {
 
       if (updateError) {
         console.error('Error updating whatsapp_config:', updateError);
-        return NextResponse.json(
+        return Response.json(
           { error: t('whatsappConfig.updateFailed') },
           { status: 500 }
         );
@@ -551,7 +550,7 @@ export async function POST(request: Request) {
 
       if (insertError) {
         console.error('Error inserting whatsapp_config:', insertError);
-        return NextResponse.json(
+        return Response.json(
           { error: t('whatsappConfig.saveFailed') },
           { status: 500 }
         );
@@ -562,7 +561,7 @@ export async function POST(request: Request) {
       // Save succeeded but the number isn't actually live. Return
       // 200 with a structured error so the UI can show the specific
       // remediation step instead of a generic toast.
-      return NextResponse.json({
+      return Response.json({
         success: false,
         saved: true,
         registered: false,
@@ -573,7 +572,7 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json({
+    return Response.json({
       success: true,
       saved: true,
       registered: registeredAt != null,
@@ -589,7 +588,7 @@ export async function POST(request: Request) {
       return toErrorResponse(error);
     }
     console.error('Error in WhatsApp config POST:', error);
-    return NextResponse.json(
+    return Response.json(
       { error: t('common.internalServerError') },
       { status: 500 }
     );
@@ -614,19 +613,19 @@ export async function DELETE() {
 
     if (deleteError) {
       console.error('Error deleting whatsapp_config:', deleteError);
-      return NextResponse.json(
+      return Response.json(
         { error: t('whatsappConfig.deleteFailed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
       return toErrorResponse(error);
     }
     console.error('Error in WhatsApp config DELETE:', error);
-    return NextResponse.json(
+    return Response.json(
       { error: t('common.internalServerError') },
       { status: 500 }
     );

@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { copySteps } from '@/lib/automations/steps-tree';
@@ -38,9 +37,9 @@ export async function POST(
     .eq('account_id', accountId)
     .maybeSingle();
   if (origErr)
-    return NextResponse.json({ error: origErr.message }, { status: 500 });
+    return Response.json({ error: origErr.message }, { status: 500 });
   if (!original)
-    return NextResponse.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json({ error: t('common.notFound') }, { status: 404 });
 
   const { data: copy, error: copyErr } = await admin
     .from('automations')
@@ -60,7 +59,7 @@ export async function POST(
     .select()
     .single();
   if (copyErr || !copy) {
-    return NextResponse.json(
+    return Response.json(
       { error: copyErr?.message ?? t('automations.copyFailed') },
       { status: 500 }
     );
@@ -85,11 +84,11 @@ export async function POST(
         cleanupError.message
       );
     }
-    return NextResponse.json(
+    return Response.json(
       { error: t('automations.copyFailed') },
       { status: 500 }
     );
   }
 
-  return NextResponse.json({ automation: copy }, { status: 201 });
+  return Response.json({ automation: copy }, { status: 201 });
 }

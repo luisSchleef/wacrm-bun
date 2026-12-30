@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
@@ -58,7 +57,7 @@ export async function GET(
 ) {
   const { id } = await context.params;
   const guard = await requireOwnership(id);
-  if (!guard.ok) return NextResponse.json(guard.body, { status: guard.status });
+  if (!guard.ok) return Response.json(guard.body, { status: guard.status });
   const { supabase } = guard;
 
   const [{ data: flow }, { data: nodes }] = await Promise.all([
@@ -70,9 +69,9 @@ export async function GET(
       .order('created_at', { ascending: true }),
   ]);
   if (!flow) {
-    return NextResponse.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json({ error: t('common.notFound') }, { status: 404 });
   }
-  return NextResponse.json({ flow, nodes: nodes ?? [] });
+  return Response.json({ flow, nodes: nodes ?? [] });
 }
 
 interface PutBody {
@@ -108,21 +107,18 @@ export async function PUT(
   }
 
   const guard = await requireOwnership(id);
-  if (!guard.ok) return NextResponse.json(guard.body, { status: guard.status });
+  if (!guard.ok) return Response.json(guard.body, { status: guard.status });
 
   const body = (await request.json().catch(() => null)) as PutBody | null;
   if (!body) {
-    return NextResponse.json(
-      { error: t('common.invalidJson') },
-      { status: 400 }
-    );
+    return Response.json({ error: t('common.invalidJson') }, { status: 400 });
   }
   if (body.name !== undefined && !body.name.trim()) {
-    return NextResponse.json({ error: t('flows.nameEmpty') }, { status: 400 });
+    return Response.json({ error: t('flows.nameEmpty') }, { status: 400 });
   }
 
   if (!isValidFallbackPolicy(body.fallback_policy)) {
-    return NextResponse.json(
+    return Response.json(
       {
         error: t('flows.timeoutHoursInvalid', { max: MAX_FLOW_TIMEOUT_HOURS }),
       },
@@ -134,7 +130,7 @@ export async function PUT(
 
   const activeBlockers = await validateIfActive(admin, accountId, id, body);
   if (activeBlockers) {
-    return NextResponse.json(
+    return Response.json(
       { error: t('flows.cannotSaveActive'), issues: activeBlockers },
       { status: 422 }
     );
@@ -165,7 +161,7 @@ export async function PUT(
       p_flow: flowPatch,
     });
     if (graphErr) {
-      return NextResponse.json({ error: graphErr.message }, { status: 500 });
+      return Response.json({ error: graphErr.message }, { status: 500 });
     }
   } else {
     const { error: updErr } = await admin
@@ -174,7 +170,7 @@ export async function PUT(
       .eq('id', id)
       .eq('account_id', accountId);
     if (updErr) {
-      return NextResponse.json({ error: updErr.message }, { status: 500 });
+      return Response.json({ error: updErr.message }, { status: 500 });
     }
   }
 
@@ -193,7 +189,7 @@ export async function PUT(
       .eq('flow_id', id)
       .order('created_at', { ascending: true }),
   ]);
-  return NextResponse.json({ flow, nodes: nodes ?? [] });
+  return Response.json({ flow, nodes: nodes ?? [] });
 }
 
 function isValidFallbackPolicy(policy: unknown): boolean {
@@ -265,7 +261,7 @@ export async function DELETE(
   }
 
   const guard = await requireOwnership(id);
-  if (!guard.ok) return NextResponse.json(guard.body, { status: guard.status });
+  if (!guard.ok) return Response.json(guard.body, { status: guard.status });
 
   // CASCADE on flow_nodes / flow_runs / flow_run_events handles the
   // children. Active runs end abruptly — there's no graceful "drain"
@@ -278,7 +274,7 @@ export async function DELETE(
     .eq('id', id)
     .eq('account_id', accountId);
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ ok: true });
+  return Response.json({ ok: true });
 }

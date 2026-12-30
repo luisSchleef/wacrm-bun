@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
@@ -17,7 +16,7 @@ import {
 const CACHE_HEADERS = { 'Cache-Control': 'private, max-age=300' };
 
 function reply(body: PhoneHealth) {
-  return NextResponse.json(body, { headers: CACHE_HEADERS });
+  return Response.json(body, { headers: CACHE_HEADERS });
 }
 
 const EMPTY: Omit<PhoneHealth, 'state'> = {

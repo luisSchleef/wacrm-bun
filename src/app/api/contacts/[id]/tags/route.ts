@@ -1,5 +1,3 @@
-import { NextResponse } from 'next/server';
-
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import {
@@ -10,8 +8,8 @@ import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Api');
 
-function tagWriteErrorResponse(error: ContactTagWriteError): NextResponse {
-  return NextResponse.json({ error: error.message }, { status: error.status });
+function tagWriteErrorResponse(error: ContactTagWriteError): Response {
+  return Response.json({ error: error.message }, { status: error.status });
 }
 
 async function readTagId(request: Request): Promise<string | null> {
@@ -32,7 +30,7 @@ export async function POST(
     const { id: contactId } = await params;
     const tagId = await readTagId(request);
     if (!tagId) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('contacts.tagIdRequired') },
         { status: 400 }
       );
@@ -45,7 +43,7 @@ export async function POST(
       tagId,
     });
 
-    return NextResponse.json({ ok: true, ...result });
+    return Response.json({ ok: true, ...result });
   } catch (error) {
     if (error instanceof ContactTagWriteError) {
       return tagWriteErrorResponse(error);
@@ -63,7 +61,7 @@ export async function DELETE(
     const { id: contactId } = await params;
     const tagId = await readTagId(request);
     if (!tagId) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('contacts.tagIdRequired') },
         { status: 400 }
       );
@@ -75,7 +73,7 @@ export async function DELETE(
       tagId,
     });
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (error) {
     if (error instanceof ContactTagWriteError) {
       return tagWriteErrorResponse(error);

@@ -14,7 +14,6 @@
 // and maps Postgres SQLSTATEs back to HTTP statuses.
 // ============================================================
 
-import { NextResponse } from 'next/server';
 import type { PostgrestError } from '@/lib/db/types';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
@@ -31,15 +30,15 @@ const t = getT('Api');
 // Map known SQLSTATEs from the RPCs (see migration 018) onto HTTP
 // statuses. The `error.code` field is the SQLSTATE; the `message`
 // is the human-readable RAISE message we put in the migration.
-function rpcErrorToResponse(err: PostgrestError): NextResponse {
+function rpcErrorToResponse(err: PostgrestError): Response {
   if (err.code === '42501') {
-    return NextResponse.json({ error: err.message }, { status: 403 });
+    return Response.json({ error: err.message }, { status: 403 });
   }
   if (err.code === '22023') {
-    return NextResponse.json({ error: err.message }, { status: 400 });
+    return Response.json({ error: err.message }, { status: 400 });
   }
   console.error('[members route] unexpected RPC error:', err);
-  return NextResponse.json(
+  return Response.json(
     { error: t('account.members.updateFailed') },
     { status: 500 }
   );
@@ -66,7 +65,7 @@ export async function PATCH(
     const role = body?.role;
 
     if (!isAccountRole(role)) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('account.members.roleInvalid') },
         { status: 400 }
       );
@@ -75,7 +74,7 @@ export async function PATCH(
     // The RPC blocks promotion to / demotion from owner, but
     // surface the friendlier 400 before crossing the wire too.
     if (role === 'owner') {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('account.members.useTransferOwnership'),
         },
@@ -90,7 +89,7 @@ export async function PATCH(
 
     if (error) return rpcErrorToResponse(error);
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -117,7 +116,7 @@ export async function DELETE(
 
     if (error) return rpcErrorToResponse(error);
 
-    return NextResponse.json({ ok: true, newPersonalAccountId: data });
+    return Response.json({ ok: true, newPersonalAccountId: data });
   } catch (err) {
     return toErrorResponse(err);
   }

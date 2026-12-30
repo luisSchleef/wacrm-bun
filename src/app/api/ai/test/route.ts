@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
@@ -33,7 +32,7 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.invalidRequestBody') },
         { status: 400 }
       );
@@ -45,17 +44,11 @@ export async function POST(request: Request) {
       provider !== 'anthropic' &&
       provider !== 'openai_compatible'
     ) {
-      return NextResponse.json(
-        { error: t('ai.providerInvalid') },
-        { status: 400 }
-      );
+      return Response.json({ error: t('ai.providerInvalid') }, { status: 400 });
     }
     const model = typeof body.model === 'string' ? body.model.trim() : '';
     if (!model) {
-      return NextResponse.json(
-        { error: t('ai.modelRequired') },
-        { status: 400 }
-      );
+      return Response.json({ error: t('ai.modelRequired') }, { status: 400 });
     }
     const baseUrlProvided = 'base_url' in body;
     const requestedBaseUrl =
@@ -88,14 +81,14 @@ export async function POST(request: Request) {
           ? (existing.base_url ?? '').trim()
           : '';
       if (!candidate)
-        return NextResponse.json(
+        return Response.json(
           { error: t('ai.baseUrlRequired'), code: 'invalid_base_url' },
           { status: 400 }
         );
       try {
         normalizeOpenAiCompatibleBaseUrl(candidate);
       } catch (err) {
-        return NextResponse.json(
+        return Response.json(
           {
             error:
               err instanceof AiError ? err.message : t('ai.baseUrlInvalid'),
@@ -112,15 +105,12 @@ export async function POST(request: Request) {
         !existing?.api_key ||
         !canReuseStoredAiKey(existing, provider, baseUrl)
       ) {
-        return NextResponse.json(
-          { error: t('ai.enterApiKey') },
-          { status: 400 }
-        );
+        return Response.json({ error: t('ai.enterApiKey') }, { status: 400 });
       }
       try {
         apiKeyPlain = decrypt(existing.api_key);
       } catch {
-        return NextResponse.json(
+        return Response.json(
           { error: t('ai.storedKeyReenter') },
           { status: 400 }
         );
@@ -142,19 +132,16 @@ export async function POST(request: Request) {
       });
     } catch (err) {
       if (err instanceof AiError) {
-        return NextResponse.json(
+        return Response.json(
           { error: err.message, code: err.code },
           { status: 400 }
         );
       }
       console.error('[ai/test] validation error:', err);
-      return NextResponse.json(
-        { error: t('ai.validateFailed') },
-        { status: 400 }
-      );
+      return Response.json({ error: t('ai.validateFailed') }, { status: 400 });
     }
 
-    return NextResponse.json({ ok: true });
+    return Response.json({ ok: true });
   } catch (err) {
     return toErrorResponse(err);
   }

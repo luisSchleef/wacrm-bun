@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { getT } from '@/lib/i18n/translate';
 
@@ -30,10 +29,7 @@ export async function GET(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json(
-      { error: t('common.unauthorized') },
-      { status: 401 }
-    );
+    return Response.json({ error: t('common.unauthorized') }, { status: 401 });
   }
 
   // Confirm flow exists + caller owns it (RLS does this) before doing
@@ -44,7 +40,7 @@ export async function GET(
     .eq('id', id)
     .maybeSingle();
   if (!flow) {
-    return NextResponse.json({ error: t('common.notFound') }, { status: 404 });
+    return Response.json({ error: t('common.notFound') }, { status: 404 });
   }
 
   // Pull runs + each run's contact name + each run's events. Two
@@ -59,7 +55,7 @@ export async function GET(
     .order('started_at', { ascending: false })
     .limit(50);
   if (runsErr) {
-    return NextResponse.json({ error: runsErr.message }, { status: 500 });
+    return Response.json({ error: runsErr.message }, { status: 500 });
   }
 
   const runIds = (runs ?? []).map((r) => (r as { id: string }).id);
@@ -84,7 +80,7 @@ export async function GET(
     }
   }
 
-  return NextResponse.json({
+  return Response.json({
     flow,
     runs: runs ?? [],
     events,

@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
@@ -65,7 +64,7 @@ export async function POST(request: Request) {
     } = body;
 
     if ((!conversationIdInput && !contact_id) || !message_type) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('send.idsRequired'),
         },
@@ -86,10 +85,7 @@ export async function POST(request: Request) {
       });
     } catch (err) {
       if (err instanceof SendMessageError) {
-        return NextResponse.json(
-          { error: err.message },
-          { status: err.status }
-        );
+        return Response.json({ error: err.message }, { status: err.status });
       }
       throw err;
     }
@@ -109,7 +105,7 @@ export async function POST(request: Request) {
         .single();
 
       if (convError || !data) {
-        return NextResponse.json(
+        return Response.json(
           { error: t('common.conversationNotFound') },
           { status: 404 }
         );
@@ -126,7 +122,7 @@ export async function POST(request: Request) {
         .maybeSingle();
 
       if (contactErr || !contactRow) {
-        return NextResponse.json(
+        return Response.json(
           { error: t('send.contactNotFound') },
           { status: 404 }
         );
@@ -139,7 +135,7 @@ export async function POST(request: Request) {
         contact_id
       );
       if (!resolved) {
-        return NextResponse.json(
+        return Response.json(
           { error: t('send.openConversationFailed') },
           { status: 500 }
         );
@@ -148,7 +144,7 @@ export async function POST(request: Request) {
     }
 
     if (!conversationId) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.conversationNotFound') },
         { status: 404 }
       );
@@ -174,7 +170,7 @@ export async function POST(request: Request) {
         senderId: userId,
       });
 
-      return NextResponse.json({
+      return Response.json({
         success: true,
         conversation_id: conversationId,
         message_id: result.messageId,
@@ -182,10 +178,7 @@ export async function POST(request: Request) {
       });
     } catch (err) {
       if (err instanceof SendMessageError) {
-        return NextResponse.json(
-          { error: err.message },
-          { status: err.status }
-        );
+        return Response.json({ error: err.message }, { status: err.status });
       }
       throw err;
     }

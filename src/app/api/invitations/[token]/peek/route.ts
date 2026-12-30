@@ -21,8 +21,6 @@
 //     theoretical, but rate limiting is cheap insurance.
 // ============================================================
 
-import { NextResponse } from 'next/server';
-
 import { hashInviteToken } from '@/lib/auth/invitations';
 import {
   checkRateLimit,
@@ -44,10 +42,7 @@ export async function GET(
 
   const { token } = await params;
   if (!token || typeof token !== 'string') {
-    return NextResponse.json(
-      { ok: false, reason: 'not_found' },
-      { status: 404 }
-    );
+    return Response.json({ ok: false, reason: 'not_found' }, { status: 404 });
   }
 
   const supabase = await createClient();
@@ -57,7 +52,7 @@ export async function GET(
 
   if (error) {
     console.error('[peek] rpc error:', error);
-    return NextResponse.json(
+    return Response.json(
       { ok: false, reason: 'server_error' },
       { status: 500 }
     );
@@ -65,5 +60,5 @@ export async function GET(
 
   // The RPC always returns a json object — either ok:true with
   // metadata or ok:false with a reason. Forward verbatim.
-  return NextResponse.json(data);
+  return Response.json(data);
 }

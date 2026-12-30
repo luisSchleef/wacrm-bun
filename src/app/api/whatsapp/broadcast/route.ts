@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
@@ -108,7 +107,7 @@ export async function POST(request: Request) {
         params: shared,
       }));
     } else {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('broadcast.recipientsRequired'),
         },
@@ -117,7 +116,7 @@ export async function POST(request: Request) {
     }
 
     if (!template_name) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('broadcast.templateNameRequired') },
         { status: 400 }
       );
@@ -130,7 +129,7 @@ export async function POST(request: Request) {
       .single();
 
     if (configError || !config) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('common.whatsappNotConfiguredSetup'),
         },
@@ -152,7 +151,7 @@ export async function POST(request: Request) {
       template_language
     );
     if (resolvedTemplate.malformed) {
-      return NextResponse.json(
+      return Response.json(
         {
           error: t('broadcast.templateMalformed'),
         },
@@ -233,7 +232,7 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({
+    return Response.json({
       success: true,
       total: recipients.length,
       sent: sentCount,

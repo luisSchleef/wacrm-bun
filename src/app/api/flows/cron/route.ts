@@ -1,5 +1,4 @@
 import { timingSafeEqual } from 'node:crypto';
-import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { checkRunTimeout, markRunTimedOut } from '@/lib/flows/timeout';
 
@@ -38,7 +37,7 @@ interface TimedOutRunRow {
 export async function GET(request: Request) {
   const expected = process.env.AUTOMATION_CRON_SECRET;
   if (!expected) {
-    return NextResponse.json({ error: 'cron not configured' }, { status: 503 });
+    return Response.json({ error: 'cron not configured' }, { status: 503 });
   }
   // Constant-time compare so an attacker who can hit the endpoint
   // can't recover the secret byte-by-byte from response-time deltas.
@@ -51,7 +50,7 @@ export async function GET(request: Request) {
     suppliedBuf.length !== expectedBuf.length ||
     !timingSafeEqual(suppliedBuf, expectedBuf)
   ) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const admin = supabaseAdmin();
@@ -65,10 +64,7 @@ export async function GET(request: Request) {
     });
     if (error) {
       console.error('[flows-cron] timed-out run scan failed:', error.message);
-      return NextResponse.json(
-        { error: error.message, swept },
-        { status: 500 }
-      );
+      return Response.json({ error: error.message, swept }, { status: 500 });
     }
 
     const rows = (runs ?? []) as TimedOutRunRow[];
@@ -85,5 +81,5 @@ export async function GET(request: Request) {
     if (rows.length < TIMEOUT_SWEEP_PAGE_SIZE || sweptThisPage === 0) break;
   }
 
-  return NextResponse.json({ swept });
+  return Response.json({ swept });
 }

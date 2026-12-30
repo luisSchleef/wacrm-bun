@@ -1,17 +1,13 @@
-import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME } from '@/lib/auth/cookie-token';
 import { updateAuthUser, verifySession } from '@/lib/auth/session-store';
-
-export const dynamic = 'force-dynamic';
+import { getRequestCookie } from '@/server/context';
 
 export async function PATCH(request: Request) {
-  const cookieStore = await cookies();
   const session = await verifySession(
-    cookieStore.get(SESSION_COOKIE_NAME)?.value
+    getRequestCookie(SESSION_COOKIE_NAME, request)
   );
   if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   let body: {
@@ -22,10 +18,7 @@ export async function PATCH(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json(
-      { error: 'Invalid request body' },
-      { status: 400 }
-    );
+    return Response.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
   const res = await updateAuthUser(session.user.id, session.sessionId, {
@@ -38,13 +31,13 @@ export async function PATCH(request: Request) {
   });
 
   if (res.error || !res.user) {
-    return NextResponse.json(
+    return Response.json(
       { error: res.error?.message || 'Failed to update user' },
       { status: 400 }
     );
   }
 
-  return NextResponse.json(
+  return Response.json(
     { user: res.user },
     { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );

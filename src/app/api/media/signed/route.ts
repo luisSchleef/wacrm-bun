@@ -1,10 +1,7 @@
-import { NextResponse } from 'next/server';
 import {
   readStoredObject,
   verifySignedMediaParams,
 } from '@/lib/storage/local-store';
-
-export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -16,7 +13,7 @@ export async function GET(request: Request) {
   );
 
   if (!verified) {
-    return NextResponse.json(
+    return Response.json(
       { error: 'Invalid or expired media link' },
       { status: 403 }
     );
@@ -24,7 +21,7 @@ export async function GET(request: Request) {
 
   const stored = await readStoredObject(verified.bucket, verified.path);
   if (!stored) {
-    return NextResponse.json({ error: 'Media not found' }, { status: 404 });
+    return Response.json({ error: 'Media not found' }, { status: 404 });
   }
 
   return new Response(Buffer.from(stored.bytes), {

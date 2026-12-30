@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   resolveTimeZone,
@@ -74,10 +73,7 @@ export async function GET(request: Request) {
       );
     } catch (error) {
       console.error('[ai/usage GET] fetch error:', error);
-      return NextResponse.json(
-        { error: t('ai.loadUsageFailed') },
-        { status: 500 }
-      );
+      return Response.json({ error: t('ai.loadUsageFailed') }, { status: 500 });
     }
 
     const truncated = all.length > MAX_ROWS;
@@ -137,7 +133,7 @@ export async function GET(request: Request) {
 
     const byModel = [...modelMap.values()].sort((a, b) => b.tokens - a.tokens);
 
-    return NextResponse.json({
+    return Response.json({
       window_days: days,
       time_zone: timeZone,
       truncated,

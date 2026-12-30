@@ -1,4 +1,3 @@
-import { NextResponse, connection } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   DATABASE_PROBE_CACHE_MS,
@@ -14,9 +13,8 @@ const checkDatabase = cacheProbe(
 );
 
 export async function GET() {
-  await connection();
   const report = buildHealthReport(version, await checkDatabase());
-  return NextResponse.json(report, {
+  return Response.json(report, {
     status: report.status === 'ok' ? 200 : 503,
     headers: { 'Cache-Control': 'no-store' },
   });

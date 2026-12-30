@@ -1,37 +1,39 @@
-import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
 } from '@/lib/auth/cookie-token';
 import { verifySession } from '@/lib/auth/session-store';
+import {
+  getRequestCookie,
+  serializeCookie,
+  withSetCookies,
+} from '@/server/context';
 
-export const dynamic = 'force-dynamic';
-
-export async function GET() {
-  const cookieStore = await cookies();
+export async function GET(request?: Request) {
   const session = await verifySession(
-    cookieStore.get(SESSION_COOKIE_NAME)?.value
+    getRequestCookie(SESSION_COOKIE_NAME, request)
   );
 
   if (!session) {
-    return NextResponse.json(
+    return Response.json(
       { user: null },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
-  const response = NextResponse.json(
+  const response = Response.json(
     { user: session.user, expires_at: session.expiresAt },
     { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );
 
   if (session.refreshedCookie) {
-    response.cookies.set(
-      SESSION_COOKIE_NAME,
-      session.refreshedCookie.value,
-      sessionCookieOptions(session.refreshedCookie.expiresAt)
-    );
+    return withSetCookies(response, [
+      serializeCookie(
+        SESSION_COOKIE_NAME,
+        session.refreshedCookie.value,
+        sessionCookieOptions(session.refreshedCookie.expiresAt)
+      ),
+    ]);
   }
 
   return response;

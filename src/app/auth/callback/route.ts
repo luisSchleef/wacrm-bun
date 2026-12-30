@@ -39,8 +39,6 @@ import {
 } from '@/lib/auth/callback';
 
 // Session exchange is per-request by definition; never prerender.
-export const dynamic = 'force-dynamic';
-
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const next = safeNextPath(searchParams.get('next'));

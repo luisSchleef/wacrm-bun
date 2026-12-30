@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   checkRateLimit,
@@ -43,10 +42,7 @@ export async function POST(request: Request, { params }: Params) {
     const { conversationId } = await params;
     const body = await request.json().catch(() => null);
     if (!body || typeof body.paused !== 'boolean') {
-      return NextResponse.json(
-        { error: t('ai.pausedRequired') },
-        { status: 400 }
-      );
+      return Response.json({ error: t('ai.pausedRequired') }, { status: 400 });
     }
     const paused = body.paused as boolean;
     const assignToMe = body.assign_to_me === true;
@@ -60,13 +56,13 @@ export async function POST(request: Request, { params }: Params) {
       .maybeSingle();
     if (convErr) {
       console.error('[ai/autoreply] conversation lookup error:', convErr);
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.failedToLoadConversation') },
         { status: 500 }
       );
     }
     if (!conv) {
-      return NextResponse.json(
+      return Response.json(
         { error: t('common.conversationNotFound') },
         { status: 404 }
       );
@@ -100,13 +96,13 @@ export async function POST(request: Request, { params }: Params) {
       .eq('account_id', accountId);
     if (upErr) {
       console.error('[ai/autoreply] update error:', upErr);
-      return NextResponse.json(
+      return Response.json(
         { error: t('ai.updateConversationFailed') },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ success: true, paused });
+    return Response.json({ success: true, paused });
   } catch (err) {
     return toErrorResponse(err);
   }

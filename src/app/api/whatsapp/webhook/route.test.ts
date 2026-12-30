@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'bun:test';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'bun:test';
+import { setAfterHookForTests } from '@/server/context';
 
 // Shared, hoisted state the module mocks close over. Reset per test.
 const h = vi.hoisted(() => ({
@@ -48,15 +49,6 @@ const h = vi.hoisted(() => ({
     broadcastRecipient: null as { id: string; status: string } | null,
     /** Patches applied to that broadcast_recipients row. */
     recipientUpdates: [] as Record<string, unknown>[],
-  },
-}));
-
-vi.mock('next/server', () => ({
-  after: (cb: () => Promise<void> | void) => {
-    h.state.afterCallbacks.push(cb);
-  },
-  NextResponse: {
-    json: (body: unknown, init?: { status?: number }) => ({ body, init }),
   },
 }));
 
@@ -407,6 +399,11 @@ beforeEach(() => {
   h.state.upsertCalls = [];
   h.state.rpcCalls = [];
   h.state.afterCallbacks = [];
+  setAfterHookForTests((cb) => {
+    h.state.afterCallbacks.push(async () => {
+      await cb();
+    });
+  });
   h.state.automationStarted = 0;
   h.state.automationCompleted = 0;
   h.state.mirrorInboundMedia = true;
@@ -952,9 +949,7 @@ describe('inbound webhook: business-scoped user IDs (#519)', () => {
     expect(h.state.upsertCalls).toHaveLength(0);
     // Still a 200 — Meta must not be told to retry a payload we can
     // never process.
-    expect(
-      (res as unknown as { init?: { status?: number } }).init?.status
-    ).toBe(200);
+    expect(res.status).toBe(200);
   });
 
   it('leaves the legacy phone-only payload behaving exactly as before', async () => {
@@ -1309,12 +1304,8 @@ describe('inbound webhook: automation waiting for a reply', () => {
 describe('inbound webhook: oversized body cap', () => {
   it('answers 413 for a body over the cap and schedules no processing', async () => {
     const before = h.state.afterCallbacks.length;
-    const res = (await POST(
-      signedPost('x'.repeat(MAX_WEBHOOK_BODY_BYTES + 1))
-    )) as unknown as {
-      init?: { status?: number };
-    };
-    expect(res.init?.status).toBe(413);
+    const res = await POST(signedPost('x'.repeat(MAX_WEBHOOK_BODY_BYTES + 1)));
+    expect(res.status).toBe(413);
     expect(h.state.afterCallbacks).toHaveLength(before);
   });
 
@@ -1328,19 +1319,19 @@ describe('inbound webhook: oversized body cap', () => {
       },
       body: '{}',
     });
-    const res = (await POST(req)) as unknown as { init?: { status?: number } };
-    expect(res.init?.status).toBe(413);
+    const res = await POST(req);
+    expect(res.status).toBe(413);
     expect(h.state.afterCallbacks).toHaveLength(before);
   });
 
   it('lets a body at the cap through to JSON parsing', async () => {
-    const res = (await POST(
-      signedPost('x'.repeat(MAX_WEBHOOK_BODY_BYTES))
-    )) as unknown as {
-      init?: { status?: number };
-    };
-    expect(res.init?.status).toBe(400);
+    const res = await POST(signedPost('x'.repeat(MAX_WEBHOOK_BODY_BYTES)));
+    expect(res.status).toBe(400);
   });
+});
+
+afterEach(() => {
+  setAfterHookForTests(null);
 });
 
 describe('status webhook: scoped to the receiving number', () => {
@@ -1398,6 +1389,11 @@ describe('inbound webhook: first_inbound_message fires once', () => {
   it('claims the conversation atomically so a concurrent second message does not refire it', async () => {
     await runWebhook();
     h.state.afterCallbacks = [];
+    setAfterHookForTests((cb) => {
+      h.state.afterCallbacks.push(async () => {
+        await cb();
+      });
+    });
     await runWebhook({ ...TEXT_MESSAGE, id: 'wamid.TEST2' });
 
     expect(h.state.firstInboundClaims).toBe(2);
