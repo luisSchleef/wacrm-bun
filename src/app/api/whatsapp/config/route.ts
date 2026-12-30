@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { dbAdmin } from '@/lib/db/admin'
 import {
   ForbiddenError,
   UnauthorizedError,
@@ -35,16 +35,8 @@ const t = getT('Api')
 
 // Service-role client: RLS hides other users' rows, so it's needed to spot
 // a phone_number_id already claimed elsewhere.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let _adminClient: any = null
 function supabaseAdmin() {
-  if (!_adminClient) {
-    _adminClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-  }
-  return _adminClient
+  return dbAdmin()
 }
 
 /**

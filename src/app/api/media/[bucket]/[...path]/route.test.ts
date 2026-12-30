@@ -8,8 +8,8 @@ const STRANGER = 'ffffffff-bbbb-cccc-dddd-eeeeeeeeeeee'
 const h = vi.hoisted(() => ({
   session: 'member' as 'member' | 'none',
   apiKeyAccount: null as string | null,
-  signed: [] as { bucket: string; path: string; ttl: number }[],
-  signError: false,
+  reads: [] as { bucket: string; path: string }[],
+  missing: false,
 }))
 
 vi.mock('@/lib/auth/account', () => ({
@@ -57,18 +57,15 @@ vi.mock('@/lib/flows/admin-client', () => ({
       }
       return builder
     },
-    storage: {
-      from: (bucket: string) => ({
-        createSignedUrl: async (path: string, ttl: number) => {
-          h.signed.push({ bucket, path, ttl })
-          if (h.signError) return { data: null, error: { message: 'Object not found' } }
-          return {
-            data: { signedUrl: `https://abc.supabase.co/storage/v1/object/sign/${bucket}/${path}?token=t` },
-            error: null,
-          }
-        },
-      }),
-    },
+  }),
+}))
+
+vi.mock('@/lib/storage/local-store', () => ({
+  readStoredObject: vi.fn(async (bucket: string, path: string) => {
+    h.reads.push({ bucket, path })
+    if (h.missing) return null
+    const bytes = new Uint8Array([1, 2, 3, 4])
+    return { bytes, contentType: 'image/jpeg', size: bytes.byteLength }
   }),
 }))
 
@@ -82,38 +79,38 @@ function call(bucket: string, path: string[], headers: Record<string, string> = 
 beforeEach(() => {
   h.session = 'member'
   h.apiKeyAccount = null
-  h.signed = []
-  h.signError = false
+  h.reads = []
+  h.missing = false
 })
 
 describe('GET /api/media/[bucket]/[...path]', () => {
-  it('redirects a member to a short-lived signed URL for their account media', async () => {
+  it('streams private account media to an authorized member', async () => {
     const res = await call('chat-media', [`account-${ACCOUNT}`, 'inbound', '1-a.jpg'])
-    expect(res.status).toBe(302)
-    expect(res.headers.get('location')).toBe(
-      `https://abc.supabase.co/storage/v1/object/sign/chat-media/account-${ACCOUNT}/inbound/1-a.jpg?token=t`,
-    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/jpeg')
     expect(res.headers.get('cache-control')).toMatch(/^private/)
-    expect(h.signed).toEqual([
-      { bucket: 'chat-media', path: `account-${ACCOUNT}/inbound/1-a.jpg`, ttl: 15 * 60 },
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]))
+    expect(h.reads).toEqual([
+      { bucket: 'chat-media', path: `account-${ACCOUNT}/inbound/1-a.jpg` },
     ])
   })
 
   it("lets a member read a teammate's avatar", async () => {
     const res = await call('avatars', [TEAMMATE, 'avatar-1.png'])
-    expect(res.status).toBe(302)
+    expect(res.status).toBe(200)
   })
 
-  it("refuses another account's media without signing it", async () => {
+  it("refuses another account's media without reading storage", async () => {
     const res = await call('chat-media', [`account-${OTHER}`, '1-a.jpg'])
     expect(res.status).toBe(404)
-    expect(h.signed).toHaveLength(0)
+    expect(h.reads).toHaveLength(0)
   })
 
   it("refuses an avatar of a user in another account", async () => {
     const res = await call('avatars', [STRANGER, 'avatar-1.png'])
     expect(res.status).toBe(404)
-    expect(h.signed).toHaveLength(0)
+    expect(h.reads).toHaveLength(0)
   })
 
   it.each([
@@ -123,7 +120,7 @@ describe('GET /api/media/[bucket]/[...path]', () => {
   ])('refuses path traversal %j', async (path) => {
     const res = await call('chat-media', path)
     expect(res.status).toBe(404)
-    expect(h.signed).toHaveLength(0)
+    expect(h.reads).toHaveLength(0)
   })
 
   it('refuses buckets outside the media set', async () => {
@@ -135,7 +132,7 @@ describe('GET /api/media/[bucket]/[...path]', () => {
     h.session = 'none'
     const res = await call('chat-media', [`account-${ACCOUNT}`, '1-a.jpg'])
     expect(res.status).toBe(401)
-    expect(h.signed).toHaveLength(0)
+    expect(h.reads).toHaveLength(0)
   })
 
   it("authorizes API keys against the key's account", async () => {
@@ -143,7 +140,7 @@ describe('GET /api/media/[bucket]/[...path]', () => {
     const ok = await call('chat-media', [`account-${ACCOUNT}`, '1-a.jpg'], {
       authorization: 'Bearer wacrm_live_x',
     })
-    expect(ok.status).toBe(302)
+    expect(ok.status).toBe(200)
 
     h.apiKeyAccount = OTHER
     const refused = await call('chat-media', [`account-${ACCOUNT}`, '1-a.jpg'], {
@@ -153,7 +150,7 @@ describe('GET /api/media/[bucket]/[...path]', () => {
   })
 
   it('returns 404 when the object does not exist', async () => {
-    h.signError = true
+    h.missing = true
     const res = await call('chat-media', [`account-${ACCOUNT}`, 'gone.jpg'])
     expect(res.status).toBe(404)
   })

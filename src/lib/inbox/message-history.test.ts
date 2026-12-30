@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@/lib/db/types';
 import { describe, expect, it, vi } from 'vitest';
 import { fetchOlderMessagePage } from './message-history';
 

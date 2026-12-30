@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import { createClient } from '@/lib/db/client';
 import { useAuth } from '@/hooks/use-auth';
 import {
   BATCH_SEND_ATTEMPTS,
@@ -18,7 +18,7 @@ import {
   renewWizardDeliveryLease,
   type DeliveryLeaseResult,
 } from '@/lib/whatsapp/broadcast-delivery-lease';
-import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
+import { fetchAllInChunks, fetchAllPages } from '@/lib/db/paged-query';
 import { BroadcastRecipient, Contact, MessageTemplate } from '@/types';
 import { getT } from '@/lib/i18n/translate';
 

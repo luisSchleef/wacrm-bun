@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import type { User } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/server';
+import type { User } from '@/lib/db/types';
+import { createClient } from '@/lib/db/server';
 import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Api');

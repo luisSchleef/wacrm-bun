@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@/lib/db/types'
 import { decrypt } from './encryption'
 import { checkAppSecretOwnsToken } from './meta-api'
 import type { WebhookSigner } from './webhook-signature'

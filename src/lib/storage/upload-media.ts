@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/db/client";
 import { getT } from "@/lib/i18n/translate";
 import { mediaProxyUrl, type MediaBucket } from "./media-ref";
 

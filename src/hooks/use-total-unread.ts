@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { fetchAllPages } from "@/lib/supabase/paged-query";
+import { createClient } from "@/lib/db/client";
+import { fetchAllPages } from "@/lib/db/paged-query";
 import { applyUnreadChange, type UnreadChange } from "@/lib/inbox/unread-set";
 
 /**

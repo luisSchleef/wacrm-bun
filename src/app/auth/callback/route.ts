@@ -29,7 +29,7 @@
 // `relativeRedirect` for the reverse-proxy reasoning.
 // ============================================================
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/db/server';
 import {
   loginFailurePath,
   parseEmailLink,

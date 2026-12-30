@@ -61,8 +61,8 @@ vi.mock('next/server', () => ({
     json: (body: unknown, init?: { status?: number }) => ({ body, ...init }),
   },
 }))
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({ from: makeQuery }),
+vi.mock('@/lib/db/admin', () => ({
+  dbAdmin: () => ({ from: makeQuery }),
 }))
 vi.mock('@/lib/automations/engine', () => ({
   runAutomationsForTrigger: vi.fn(),

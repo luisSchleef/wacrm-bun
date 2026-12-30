@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@/lib/db/types";
 import { describe, expect, it } from "vitest";
 import { CONTACT_PICKER_LIMIT } from "@/lib/contacts/contact-picker";
 import {

@@ -18,7 +18,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
-import type { PostgrestError } from "@supabase/supabase-js";
+import type { PostgrestError } from "@/lib/db/types";
 
 import { hashInviteToken } from "@/lib/auth/invitations";
 import {
@@ -27,7 +27,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from "@/lib/rate-limit";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { getT } from "@/lib/i18n/translate";
 
 const t = getT("Api");

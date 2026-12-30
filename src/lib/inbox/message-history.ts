@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@/lib/db/types';
 import type { Message } from '@/types';
 import { keysetFilter } from '@/lib/api/v1/pagination';
 

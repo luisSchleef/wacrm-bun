@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
+import { dbAdmin } from '../src/lib/db/admin.ts'
+import { closeSqlPool } from '../src/lib/db/sql.ts'
 import { decrypt, encrypt, isLegacyFormat } from '../src/lib/whatsapp/encryption.ts'
 import {
   formatRotationSummary,
@@ -20,24 +21,24 @@ async function main(): Promise<number> {
     return 2
   }
 
-  const db = createClient(
-    requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
-    requiredEnv('SUPABASE_SERVICE_ROLE_KEY'),
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  )
+  requiredEnv('DATABASE_URL')
 
-  const results = await rotateAllTables({
-    db,
-    isStale: isLegacyFormat,
-    reencrypt: (value) => encrypt(decrypt(value)),
-    options: parsed.options,
-  })
+  try {
+    const results = await rotateAllTables({
+      db: dbAdmin(),
+      isStale: isLegacyFormat,
+      reencrypt: (value) => encrypt(decrypt(value)),
+      options: parsed.options,
+    })
 
-  console.log(parsed.options.dryRun ? 'Dry run: nothing was written.' : 'Re-encryption finished.')
-  for (const line of formatRotationSummary(results, parsed.options.dryRun)) {
-    console.log(line)
+    console.log(parsed.options.dryRun ? 'Dry run: nothing was written.' : 'Re-encryption finished.')
+    for (const line of formatRotationSummary(results, parsed.options.dryRun)) {
+      console.log(line)
+    }
+    return results.some((result) => result.counts.failed > 0) ? 1 : 0
+  } finally {
+    await closeSqlPool()
   }
-  return results.some((result) => result.counts.failed > 0) ? 1 : 0
 }
 
 main().then(

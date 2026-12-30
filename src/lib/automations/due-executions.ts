@@ -10,7 +10,7 @@ export async function loadDueExecutions(now: string) {
     p_total_limit: DUE_EXECUTIONS_PER_RUN,
     p_per_account_limit: DUE_EXECUTIONS_PER_RUN,
   })
-  if (!taken.error || !FUNCTION_NOT_FOUND_CODES.has(taken.error.code)) return taken
+  if (!taken.error || !taken.error.code || !FUNCTION_NOT_FOUND_CODES.has(taken.error.code)) return taken
 
   return admin
     .from('automation_pending_executions')

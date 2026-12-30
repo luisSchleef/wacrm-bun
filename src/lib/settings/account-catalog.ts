@@ -1,5 +1,5 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchAllPages } from '@/lib/supabase/paged-query';
+import type { SupabaseClient } from '@/lib/db/types';
+import { fetchAllPages } from '@/lib/db/paged-query';
 import type { MessageTemplate, Tag } from '@/types';
 
 export function fetchAccountTemplates(

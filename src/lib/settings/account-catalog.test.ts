@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { PAGE_SIZE } from '@/lib/supabase/paged-query';
+import type { SupabaseClient } from '@/lib/db/types';
+import { PAGE_SIZE } from '@/lib/db/paged-query';
 import { fetchAccountTags, fetchAccountTemplates } from './account-catalog';
 
 interface Recorded {

@@ -9,10 +9,11 @@ import {
   adminMediaAccessDeps,
   UI_MEDIA_URL_TTL_SECONDS,
 } from '@/lib/storage/media-access'
+import { readStoredObject } from '@/lib/storage/local-store'
 
 const t = getT('Api')
 
-const REDIRECT_CACHE_SECONDS = Math.floor(UI_MEDIA_URL_TTL_SECONDS / 3)
+const CACHE_SECONDS = Math.floor(UI_MEDIA_URL_TTL_SECONDS / 3)
 
 function notFound(): NextResponse {
   return NextResponse.json({ error: t('media.notFound') }, { status: 404 })
@@ -53,15 +54,17 @@ export async function GET(
     return notFound()
   }
 
-  const signed = await adminMediaAccessDeps.signObject(
-    ref.bucket,
-    ref.path,
-    UI_MEDIA_URL_TTL_SECONDS,
-  )
-  if (!signed) return notFound()
+  const stored = await readStoredObject(ref.bucket, ref.path)
+  if (!stored) return notFound()
 
-  const response = NextResponse.redirect(signed, 302)
-  response.headers.set('Cache-Control', `private, max-age=${REDIRECT_CACHE_SECONDS}`)
-  response.headers.set('Referrer-Policy', 'no-referrer')
-  return response
+  return new Response(Buffer.from(stored.bytes), {
+    status: 200,
+    headers: {
+      'Content-Type': stored.contentType,
+      'Content-Length': String(stored.size),
+      'Cache-Control': `private, max-age=${CACHE_SECONDS}`,
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
+  })
 }
