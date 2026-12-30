@@ -1,45 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="436" viewBox="0 0 820 436" role="img" aria-label="Startup, App Memory (RSS), and Docker Image Size (Lower is Better)">
-<rect width="820" height="436" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
-<text x="24" y="34" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Startup, App Memory (RSS), and Docker Image Size (Lower is Better)</text>
-<text x="24" y="54" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#475569">Standalone production server on same host — Node v26.15.0 vs Bun 1.5.0</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="436" viewBox="0 0 840 436" role="img" aria-label="Startup, App Memory (MiB RSS), and Docker Image Size (Lower is Better)">
+<rect width="840" height="436" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<text x="24" y="34" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Startup, App Memory (MiB RSS), and Docker Image Size (Lower is Better)</text>
+<text x="24" y="54" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#475569">Standalone production server — Node v26.15.0 vs Bun 1.5.0</text>
 <rect x="24" y="64" width="12" height="12" rx="3" fill="#64748b"/>
-<text x="42" y="74" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Node + Supabase (f39a639)</text>
-<rect x="242" y="64" width="12" height="12" rx="3" fill="#f59e0b"/>
-<text x="260" y="74" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Bun + Supabase (e9f5cfa)</text>
-<rect x="452.8" y="64" width="12" height="12" rx="3" fill="#10b981"/>
-<text x="470.8" y="74" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Bun + PostgreSQL 17 (40bf113)</text>
-<line x1="155.0" y1="78" x2="155.0" y2="390" stroke="#e2e8f0" stroke-dasharray=""/>
-<line x1="300.0" y1="78" x2="300.0" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<line x1="445.0" y1="78" x2="445.0" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<line x1="590.0" y1="78" x2="590.0" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<line x1="735.0" y1="78" x2="735.0" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<text x="143" y="119" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Cold Startup</text>
-<rect x="155" y="86" width="580.0" height="16" rx="4" fill="#64748b"/>
-<text x="741.0" y="98" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">552 ms</text>
-<rect x="155" y="107" width="449.7" height="16" rx="4" fill="#f59e0b"/>
-<text x="610.7" y="119" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">428 ms</text>
-<rect x="155" y="128" width="432.9" height="16" rx="4" fill="#10b981"/>
-<text x="593.9" y="140" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">412 ms</text>
-<text x="143" y="199" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Idle App RSS</text>
-<rect x="155" y="166" width="129.0" height="16" rx="4" fill="#64748b"/>
-<text x="290.0" y="178" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">122.8 MB</text>
-<rect x="155" y="187" width="103.0" height="16" rx="4" fill="#f59e0b"/>
-<text x="264.0" y="199" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">98 MB</text>
-<rect x="155" y="208" width="92.6" height="16" rx="4" fill="#10b981"/>
-<text x="253.6" y="220" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">88.1 MB</text>
-<text x="143" y="279" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Load App RSS (Peak)</text>
-<rect x="155" y="246" width="443.9" height="16" rx="4" fill="#64748b"/>
-<text x="604.9" y="258" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">422.5 MB</text>
-<rect x="155" y="267" width="249.8" height="16" rx="4" fill="#f59e0b"/>
-<text x="410.8" y="279" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">237.7 MB</text>
-<rect x="155" y="288" width="228.2" height="16" rx="4" fill="#10b981"/>
-<text x="389.2" y="300" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">217.2 MB</text>
-<text x="143" y="359" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Docker Image Size</text>
-<rect x="155" y="326" width="372.9" height="16" rx="4" fill="#64748b"/>
-<text x="533.9" y="338" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">354.9 MB</text>
-<rect x="155" y="347" width="364.8" height="16" rx="4" fill="#f59e0b"/>
-<text x="525.8" y="359" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">347.2 MB</text>
-<rect x="155" y="368" width="361.2" height="16" rx="4" fill="#10b981"/>
-<text x="522.2" y="380" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">343.8 MB</text>
-<text x="24" y="420" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Note: Bun+PG17 idle whole-stack (app + pgvector/pgvector:pg17) = 146.3 MB (PG17 idle 58.2 MB). Supabase commits use local mock backend.</text>
+<text x="42" y="74" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Node + Mock Supabase (f39a639)</text>
+<rect x="265" y="64" width="12" height="12" rx="3" fill="#f59e0b"/>
+<text x="283" y="74" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Bun + Mock Supabase (c342fcf)</text>
+<rect x="499.1" y="64" width="12" height="12" rx="3" fill="#10b981"/>
+<text x="517.1" y="74" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Bun + Real PG17 (68614e0)</text>
+<line x1="170.0" y1="78" x2="170.0" y2="390" stroke="#e2e8f0" stroke-dasharray=""/>
+<line x1="308.8" y1="78" x2="308.8" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<line x1="447.5" y1="78" x2="447.5" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<line x1="586.3" y1="78" x2="586.3" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<line x1="725.0" y1="78" x2="725.0" y2="390" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="158" y="119" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Cold Startup</text>
+<rect x="170" y="86" width="555.0" height="16" rx="4" fill="#64748b"/>
+<text x="731.0" y="98" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">568 ms</text>
+<rect x="170" y="107" width="425.0" height="16" rx="4" fill="#f59e0b"/>
+<text x="601.0" y="119" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">435 ms</text>
+<rect x="170" y="128" width="427.0" height="16" rx="4" fill="#10b981"/>
+<text x="603.0" y="140" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">437 ms</text>
+<text x="158" y="199" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Idle App RSS</text>
+<rect x="170" y="166" width="118.9" height="16" rx="4" fill="#64748b"/>
+<text x="294.9" y="178" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">121.7 MiB</text>
+<rect x="170" y="187" width="95.7" height="16" rx="4" fill="#f59e0b"/>
+<text x="271.7" y="199" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">97.9 MiB</text>
+<rect x="170" y="208" width="86.3" height="16" rx="4" fill="#10b981"/>
+<text x="262.3" y="220" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">88.3 MiB</text>
+<text x="158" y="279" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Peak Load App RSS</text>
+<rect x="170" y="246" width="433.7" height="16" rx="4" fill="#64748b"/>
+<text x="609.7" y="258" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">443.9 MiB</text>
+<rect x="170" y="267" width="307.1" height="16" rx="4" fill="#f59e0b"/>
+<text x="483.1" y="279" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">314.3 MiB</text>
+<rect x="170" y="288" width="269.1" height="16" rx="4" fill="#10b981"/>
+<text x="445.1" y="300" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">275.4 MiB</text>
+<text x="158" y="359" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f172a">Docker Image (amd64)</text>
+<rect x="170" y="326" width="346.8" height="16" rx="4" fill="#64748b"/>
+<text x="522.8" y="338" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">354.9 MiB</text>
+<rect x="170" y="347" width="339.3" height="16" rx="4" fill="#f59e0b"/>
+<text x="515.3" y="359" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">347.2 MiB</text>
+<rect x="170" y="368" width="335.9" height="16" rx="4" fill="#10b981"/>
+<text x="511.9" y="380" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#0f172a">343.8 MiB</text>
+<text x="24" y="420" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Peak Load RSS sampled every 200ms during active load. Bun+Real PG17 idle whole-stack = 167.8 MiB (PG17 idle 79.5 MiB).</text>
 </svg>

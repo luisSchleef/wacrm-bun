@@ -27,23 +27,23 @@
   <g transform="translate(80, 366)">
     <rect x="0" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
     <text x="24" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">IDLE APP MEMORY</text>
-    <text x="24" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">88.1 MB</text>
-    <text x="24" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">146 MB whole stack w/ PG17</text>
+    <text x="24" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">88.3 MiB</text>
+    <text x="24" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">167.8 MiB idle stack w/ PG17</text>
 
     <rect x="286" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
     <text x="310" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">HEALTH THROUGHPUT</text>
-    <text x="310" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">2,060 rps</text>
-    <text x="310" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">100 users · 0% errors · real PG17</text>
+    <text x="310" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">1,980 rps</text>
+    <text x="310" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">100 clients · 0% err · real PG17</text>
 
     <rect x="572" y="0" width="260" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
-    <text x="596" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">SSE REALTIME (100 USERS)</text>
-    <text x="596" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">11.4 ms</text>
+    <text x="596" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">SSE REALTIME (100 SUBS)</text>
+    <text x="596" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">7.4 ms</text>
     <text x="596" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">p50 · 100% delivery via NOTIFY</text>
 
     <rect x="858" y="0" width="262" height="128" rx="16" fill="#1e293b" fill-opacity="0.85" stroke="#334155"/>
     <text x="882" y="42" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#94a3b8">CLEAN INSTALL</text>
-    <text x="882" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">243 ms</text>
-    <text x="882" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">34.7x faster than npm ci</text>
+    <text x="882" y="88" font-family="ui-monospace, SFMono-Regular, monospace" font-size="38" font-weight="700" fill="#34d399">258 ms</text>
+    <text x="882" y="112" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#94a3b8">33x faster than npm ci</text>
   </g>
 
   <!-- Footer -->

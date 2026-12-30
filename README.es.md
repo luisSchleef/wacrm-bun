@@ -67,9 +67,9 @@ WACRM Bun es la edición independiente con Bun + PostgreSQL 17 de [ArnasDon/wacr
 
 ## Benchmarks controlados
 
-Todas las pruebas se ejecutaron en el mismo entorno (Node.js `v26.15.0`, Bun `1.5.0`, Docker `29.10.2`) con datos sintéticos y recursos locales aislados. Consulta [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md) y [`benchmarks/results.json`](./benchmarks/results.json) para metodología completa, comandos de reproducción y limitaciones.
+Todas las pruebas se ejecutaron desde un clon limpio de rama única en el mismo entorno (Node.js `v26.15.0`, Bun `1.5.0`, Docker `29.10.2`) con datos sintéticos, variables de entorno en lista blanca y recursos locales desechables. Consulta [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md) y [`benchmarks/results.json`](./benchmarks/results.json) para metodología completa, comandos de reproducción y limitaciones.
 
-> **Nota de equidad:** Los commits `f39a639` y `e9f5cfa` se midieron contra un mock HTTP local en memoria de Supabase PostgREST/GoTrue (límite inferior solo de la app, sin la sobrecarga del stack completo de Supabase), mientras que `40bf113` (Bun + PostgreSQL 17) corrió de extremo a extremo contra un contenedor real de `pgvector/pgvector:pg17`.
+> **Nota de equidad:** Los commits públicos `f39a639` (Node) y `c342fcf` (Bun) se midieron contra un mock HTTP local en memoria de Supabase PostgREST/GoTrue (límite inferior solo de la app, sin la sobrecarga del stack completo de Supabase), mientras que `68614e0` (Bun + PG17 real) corrió de extremo a extremo contra un contenedor real de `pgvector/pgvector:pg17`. La memoria se reporta en MiB muestreados durante la carga activa; el typecheck en frío usa `bun check --force` (621 archivos, sin caché incremental).
 
 ### Herramientas de desarrollo
 

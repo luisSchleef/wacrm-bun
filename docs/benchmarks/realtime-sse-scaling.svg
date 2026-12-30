@@ -1,54 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="360" viewBox="0 0 820 360" role="img" aria-label="SSE Realtime Delivery Latency (PostgreSQL LISTEN/NOTIFY on Bun + PG17)">
-<rect width="820" height="360" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
-<text x="24" y="34" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#0f172a">SSE Realtime Delivery Latency (PostgreSQL LISTEN/NOTIFY on Bun + PG17)</text>
-<text x="24" y="54" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#475569">End-to-end DB INSERT to connected SSE subscribers (5 events x N users) — Node v26.15.0 vs Bun 1.5.0</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="SSE Realtime Delivery Latency (PostgreSQL LISTEN/NOTIFY on Bun + Real PG17)">
+<rect width="840" height="360" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<text x="24" y="34" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#0f172a">SSE Realtime Delivery Latency (PostgreSQL LISTEN/NOTIFY on Bun + Real PG17)</text>
+<text x="24" y="54" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#475569">End-to-end DB INSERT to N concurrent SSE subscribers (5 events x N subscribers) — Node v26.15.0 vs Bun 1.5.0</text>
 <rect x="24" y="66" width="12" height="4" rx="2" fill="#10b981"/>
 <text x="42" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">p50 Latency (ms)</text>
-<rect x="177.2" y="66" width="12" height="4" rx="2" fill="#3b82f6"/>
-<text x="195.2" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">p95 Latency (ms)</text>
-<rect x="330.4" y="66" width="12" height="4" rx="2" fill="#f59e0b"/>
-<text x="348.4" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">p99 Latency (ms)</text>
-<line x1="72" y1="92.0" x2="788" y2="92.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<text x="62" y="96.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">41</text>
-<line x1="72" y1="143.0" x2="788" y2="143.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<text x="62" y="147.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">31</text>
-<line x1="72" y1="194.0" x2="788" y2="194.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<text x="62" y="198.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">21</text>
-<line x1="72" y1="245.0" x2="788" y2="245.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-<text x="62" y="249.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">10</text>
-<line x1="72" y1="296.0" x2="788" y2="296.0" stroke="#e2e8f0" stroke-dasharray=""/>
+<rect x="168.4" y="66" width="12" height="4" rx="2" fill="#3b82f6"/>
+<text x="186.4" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">p95 Latency (ms)</text>
+<rect x="312.8" y="66" width="12" height="4" rx="2" fill="#f59e0b"/>
+<text x="330.8" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">p99 Latency (ms)</text>
+<line x1="72" y1="92.0" x2="808" y2="92.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="96.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">36</text>
+<line x1="72" y1="143.0" x2="808" y2="143.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="147.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">27</text>
+<line x1="72" y1="194.0" x2="808" y2="194.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="198.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">18</text>
+<line x1="72" y1="245.0" x2="808" y2="245.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="249.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">9</text>
+<line x1="72" y1="296.0" x2="808" y2="296.0" stroke="#e2e8f0" stroke-dasharray=""/>
 <text x="62" y="300.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">0</text>
 <text x="16" y="194" transform="rotate(-90 16 194)" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#475569">Latency (ms)</text>
-<text x="72.0" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">1 user</text>
-<text x="310.7" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">10 users</text>
-<text x="549.3" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">50 users</text>
-<text x="788.0" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">100 users</text>
-<path d="M 72.0 269.9 L 310.7 265.2 L 549.3 255.9 L 788.0 239.5" fill="none" stroke="#10b981" stroke-width="2.5"/>
-<circle cx="72.0" cy="269.9" r="4" fill="#10b981"/>
-<text x="72.0" y="260.9" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">5.24ms</text>
-<circle cx="310.7" cy="265.2" r="4" fill="#10b981"/>
-<text x="310.7" y="256.2" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">6.2ms</text>
-<circle cx="549.3" cy="255.9" r="4" fill="#10b981"/>
-<text x="549.3" y="246.9" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">8.05ms</text>
-<circle cx="788.0" cy="239.5" r="4" fill="#10b981"/>
-<text x="788.0" y="230.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">11.35ms</text>
-<path d="M 72.0 149.8 L 310.7 147.7 L 549.3 136.8 L 788.0 127.7" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
-<circle cx="72.0" cy="149.8" r="4" fill="#3b82f6"/>
-<text x="72.0" y="140.8" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">29.38ms</text>
-<circle cx="310.7" cy="147.7" r="4" fill="#3b82f6"/>
-<text x="310.7" y="138.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">29.8ms</text>
-<circle cx="549.3" cy="136.8" r="4" fill="#3b82f6"/>
-<text x="549.3" y="127.8" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">31.99ms</text>
-<circle cx="788.0" cy="127.7" r="4" fill="#3b82f6"/>
-<text x="788.0" y="118.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">33.83ms</text>
-<path d="M 72.0 149.8 L 310.7 147.1 L 549.3 136.0 L 788.0 120.2" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
-<circle cx="72.0" cy="149.8" r="4" fill="#f59e0b"/>
-<text x="72.0" y="140.8" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">29.38ms</text>
-<circle cx="310.7" cy="147.1" r="4" fill="#f59e0b"/>
-<text x="310.7" y="138.1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">29.93ms</text>
-<circle cx="549.3" cy="136.0" r="4" fill="#f59e0b"/>
-<text x="549.3" y="127.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">32.16ms</text>
-<circle cx="788.0" cy="120.2" r="4" fill="#f59e0b"/>
-<text x="788.0" y="111.2" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">35.33ms</text>
-<text x="24" y="346" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Measured end-to-end on live disposable PostgreSQL 17 (no external Realtime service). Delivery rate and RSS reported in benchmarks/results.json.</text>
+<text x="72.0" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">1 subscriber</text>
+<text x="317.3" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">10 subscribers</text>
+<text x="562.7" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">50 subscribers</text>
+<text x="808.0" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">100 subscribers</text>
+<path d="M 72.0 285.9 L 317.3 281.2 L 562.7 262.9 L 808.0 254.2" fill="none" stroke="#10b981" stroke-width="2.5"/>
+<circle cx="72.0" cy="285.9" r="4" fill="#10b981"/>
+<text x="72.0" y="276.9" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">1.79ms</text>
+<circle cx="317.3" cy="281.2" r="4" fill="#10b981"/>
+<text x="317.3" y="272.2" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">2.61ms</text>
+<circle cx="562.7" cy="262.9" r="4" fill="#10b981"/>
+<text x="562.7" y="253.9" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">5.84ms</text>
+<circle cx="808.0" cy="254.2" r="4" fill="#10b981"/>
+<text x="808.0" y="245.2" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">7.37ms</text>
+<path d="M 72.0 142.1 L 317.3 151.4 L 562.7 124.2 L 808.0 148.7" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
+<circle cx="72.0" cy="142.1" r="4" fill="#3b82f6"/>
+<text x="72.0" y="133.1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">27.16ms</text>
+<circle cx="317.3" cy="151.4" r="4" fill="#3b82f6"/>
+<text x="317.3" y="142.4" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">25.51ms</text>
+<circle cx="562.7" cy="124.2" r="4" fill="#3b82f6"/>
+<text x="562.7" y="115.2" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">30.32ms</text>
+<circle cx="808.0" cy="148.7" r="4" fill="#3b82f6"/>
+<text x="808.0" y="139.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#3b82f6">25.99ms</text>
+<path d="M 72.0 142.1 L 317.3 151.2 L 562.7 123.5 L 808.0 147.9" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+<circle cx="72.0" cy="142.1" r="4" fill="#f59e0b"/>
+<text x="72.0" y="133.1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">27.16ms</text>
+<circle cx="317.3" cy="151.2" r="4" fill="#f59e0b"/>
+<text x="317.3" y="142.2" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">25.56ms</text>
+<circle cx="562.7" cy="123.5" r="4" fill="#f59e0b"/>
+<text x="562.7" y="114.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">30.44ms</text>
+<circle cx="808.0" cy="147.9" r="4" fill="#f59e0b"/>
+<text x="808.0" y="138.9" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">26.13ms</text>
+<text x="24" y="346" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Measured end-to-end on live disposable PostgreSQL 17 (no external Realtime service). Delivery rate and during-load RSS/CPU in benchmarks/results.json.</text>
 </svg>
