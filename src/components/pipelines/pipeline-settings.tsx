@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -79,26 +79,31 @@ export function PipelineSettings({
   const [saving, setSaving] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const wasOpen = useRef(false);
+  const [prevSync, setPrevSync] = useState<{
+    open: boolean;
+    pipeline: Pipeline;
+    stages: PipelineStage[];
+  }>({ open: false, pipeline, stages });
 
-  // Reset form state when the dialog opens or its prop inputs change
-  // — legitimate prop-driven sync.
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (!open) {
-      wasOpen.current = false;
-      return;
+  // Reset form state when the dialog opens or reconcile when stages update
+  // while open — render-phase state adjustment avoids an effect cascade.
+  if (
+    prevSync.open !== open ||
+    prevSync.pipeline !== pipeline ||
+    prevSync.stages !== stages
+  ) {
+    const wasOpen = prevSync.open;
+    setPrevSync({ open, pipeline, stages });
+    if (open) {
+      if (wasOpen) {
+        setLocalStages((current) => reconcileStages(current, stages));
+      } else {
+        setName(pipeline.name);
+        setLocalStages(sortByPosition(stages));
+        setShowDeleteConfirm(false);
+      }
     }
-    if (wasOpen.current) {
-      setLocalStages((current) => reconcileStages(current, stages));
-      return;
-    }
-    wasOpen.current = true;
-    setName(pipeline.name);
-    setLocalStages(sortByPosition(stages));
-    setShowDeleteConfirm(false);
-  }, [open, pipeline, stages]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })

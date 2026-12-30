@@ -1,17 +1,16 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { createClient } from '@/lib/db/client';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
-import { cn } from '@/lib/utils';
 import type { Contact, Deal, ContactNote, Tag } from '@/types';
 import {
   Phone,
   Mail,
   Copy,
   Check,
-  User,
   Tag as TagIcon,
   DollarSign,
   StickyNote,
@@ -187,9 +186,12 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           <div className="flex flex-col items-center text-center">
             <div className="bg-muted text-foreground flex h-16 w-16 items-center justify-center rounded-full text-lg font-semibold">
               {contact.avatar_url ? (
-                <img
+                <Image
                   src={contact.avatar_url}
                   alt={displayName}
+                  width={64}
+                  height={64}
+                  unoptimized
                   className="h-16 w-16 rounded-full object-cover"
                 />
               ) : (

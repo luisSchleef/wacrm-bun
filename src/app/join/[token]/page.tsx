@@ -24,7 +24,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
@@ -76,6 +76,7 @@ const FAIL_KEY: Record<
 
 export default function JoinPage() {
   const params = useParams<{ token: string }>();
+  const router = useRouter();
   const token = params?.token;
   const t = useTranslations('JoinPage');
   // Role labels are shared with Settings → Members so the invite page
@@ -183,15 +184,16 @@ export default function JoinPage() {
         return;
       }
       toast.success(t('welcome'));
-      // Full reload (not router.push) so AuthProvider re-fetches
-      // the profile with the new account_id and account_role.
-      window.location.href = '/dashboard';
+      // Navigating into /(dashboard) mounts AuthProvider fresh and
+      // refreshes server components with the new account_id/role.
+      router.replace('/dashboard');
+      router.refresh();
     } catch (err) {
       console.error('[join] redeem error:', err);
       toast.error(t('serverUnreachable'));
       setAccepting(false);
     }
-  }, [token, t]);
+  }, [token, t, router]);
 
   const handleSignOutAndRetry = useCallback(async () => {
     setSigningOut(true);

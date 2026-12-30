@@ -10,6 +10,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/db/client';
 import type { User } from '@/lib/db/types';
 import { DEFAULT_CURRENCY } from '@/lib/currency';
@@ -160,6 +161,7 @@ interface ProfileRow {
  * component, avoiding internal lock contention in the Supabase client.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [account, setAccount] = useState<AccountSummary | null>(null);
@@ -389,8 +391,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setProfile(null);
     setAccount(null);
-    window.location.href = '/login';
-  }, []);
+    router.replace('/login');
+    router.refresh();
+  }, [router]);
 
   const userId = user?.id;
   const refreshProfile = useCallback(async () => {
@@ -455,6 +458,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  * Must be used inside an <AuthProvider>.
  */
 export function useAuth(): AuthContextValue {
+  const router = useRouter();
   const ctx = useContext(AuthContext);
   if (!ctx) {
     // Fallback for components rendered outside the provider (shouldn't
@@ -467,7 +471,8 @@ export function useAuth(): AuthContextValue {
       loading: false,
       profileLoading: false,
       signOut: async () => {
-        window.location.href = '/login';
+        router.replace('/login');
+        router.refresh();
       },
       refreshProfile: async () => {},
       account: null,

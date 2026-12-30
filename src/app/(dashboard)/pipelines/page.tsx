@@ -179,18 +179,18 @@ export default function PipelinesPage() {
     };
   }, [loadPipelines, seedDefaultPipeline, accountId]);
 
-  // Load stages + deals whenever selected pipeline changes.
-  // Clearing on no-selection is a legitimate sync with URL/prop
-  // state; the load completion uses async setters inside promise
-  // callbacks (not synchronous in the effect body).
-  useEffect(() => {
+  const [prevPipelineId, setPrevPipelineId] = useState(selectedPipelineId);
+  if (prevPipelineId !== selectedPipelineId) {
+    setPrevPipelineId(selectedPipelineId);
     if (!selectedPipelineId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStages([]);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDeals([]);
-      return;
     }
+  }
+
+  // Load stages + deals whenever selected pipeline changes.
+  useEffect(() => {
+    if (!selectedPipelineId) return;
     let cancelled = false;
     (async () => {
       const [s, d] = await Promise.all([

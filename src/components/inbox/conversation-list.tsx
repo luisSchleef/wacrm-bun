@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import Image from 'next/image';
 import { createClient } from '@/lib/db/client';
 import {
   CONVERSATION_SELECT,
@@ -500,9 +501,12 @@ function ConversationItem({
       {/* Avatar */}
       <div className="bg-muted text-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium">
         {contact?.avatar_url ? (
-          <img
+          <Image
             src={contact.avatar_url}
             alt={displayName}
+            width={40}
+            height={40}
+            unoptimized
             className="h-10 w-10 rounded-full object-cover"
           />
         ) : (
