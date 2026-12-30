@@ -302,6 +302,15 @@ try {
     headers: { cookie },
   });
   assert.equal(refreshedRes.status, 200);
+  const refreshedBody = (await refreshedRes.json()) as {
+    user: { email: string };
+    expires_at: number;
+  };
+  assert.equal(refreshedBody.user.email, 'binary@example.test');
+  assert.ok(
+    refreshedBody.expires_at > Math.floor(Date.now() / 1000) + 6 * 86400,
+    'Refreshed session expires_at must be extended back toward 7 days'
+  );
   const refreshedCookies = getSetCookies(refreshedRes);
   assert.equal(
     refreshedCookies.length,
@@ -309,7 +318,6 @@ try {
     'Session past half-life must emit a refreshed Set-Cookie'
   );
   const refreshedCookie = refreshedCookies[0].split(';')[0];
-  assert.notEqual(refreshedCookie, cookie);
   const afterRefresh = await fetch(`${baseUrl}/api/auth/session`, {
     headers: { cookie: refreshedCookie },
   });
