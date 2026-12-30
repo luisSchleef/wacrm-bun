@@ -17,7 +17,9 @@ docker-compose*.yml
 .vscode
 .idea
 coverage
+benchmarks
 e2e
+scripts/e2e-run.mts
 playwright.config.ts
 playwright-report
 test-results
