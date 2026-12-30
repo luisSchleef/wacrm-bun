@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="360" viewBox="0 0 820 360" role="img" aria-label="SSR Throughput on GET /login Across Concurrency (Higher is Better)">
+<rect width="820" height="360" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<text x="24" y="34" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#0f172a">SSR Throughput on GET /login Across Concurrency (Higher is Better)</text>
+<text x="24" y="54" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#475569">4-second bounded windows per level after warmup — Node v26.15.0 vs Bun 1.5.0</text>
+<rect x="24" y="66" width="12" height="4" rx="2" fill="#64748b"/>
+<text x="42" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Node + Supabase (f39a639)</text>
+<rect x="242" y="66" width="12" height="4" rx="2" fill="#f59e0b"/>
+<text x="260" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Bun + Supabase (e9f5cfa)</text>
+<rect x="452.8" y="66" width="12" height="4" rx="2" fill="#10b981"/>
+<text x="470.8" y="72" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#0f172a">Bun + PostgreSQL 17 (40bf113)</text>
+<line x1="72" y1="92.0" x2="788" y2="92.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="96.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">970</text>
+<line x1="72" y1="143.0" x2="788" y2="143.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="147.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">728</text>
+<line x1="72" y1="194.0" x2="788" y2="194.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="198.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">485</text>
+<line x1="72" y1="245.0" x2="788" y2="245.0" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+<text x="62" y="249.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">243</text>
+<line x1="72" y1="296.0" x2="788" y2="296.0" stroke="#e2e8f0" stroke-dasharray=""/>
+<text x="62" y="300.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#475569">0</text>
+<text x="16" y="194" transform="rotate(-90 16 194)" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#475569">Requests / sec (req/s)</text>
+<text x="72.0" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">1 user</text>
+<text x="310.7" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">10 users</text>
+<text x="549.3" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">50 users</text>
+<text x="788.0" y="316" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0f172a">100 users</text>
+<path d="M 72.0 251.5 L 310.7 196.1 L 549.3 191.7 L 788.0 190.1" fill="none" stroke="#64748b" stroke-width="2.5"/>
+<circle cx="72.0" cy="251.5" r="4" fill="#64748b"/>
+<text x="72.0" y="242.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#64748b">211.6</text>
+<circle cx="310.7" cy="196.1" r="4" fill="#64748b"/>
+<text x="310.7" y="187.1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#64748b">474.8</text>
+<circle cx="549.3" cy="191.7" r="4" fill="#64748b"/>
+<text x="549.3" y="182.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#64748b">495.8</text>
+<circle cx="788.0" cy="190.1" r="4" fill="#64748b"/>
+<text x="788.0" y="181.1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#64748b">503.4</text>
+<path d="M 72.0 207.7 L 310.7 151.6 L 549.3 148.8 L 788.0 151.8" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+<circle cx="72.0" cy="207.7" r="4" fill="#f59e0b"/>
+<text x="72.0" y="198.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">420</text>
+<circle cx="310.7" cy="151.6" r="4" fill="#f59e0b"/>
+<text x="310.7" y="142.6" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">686.6</text>
+<circle cx="549.3" cy="148.8" r="4" fill="#f59e0b"/>
+<text x="549.3" y="139.8" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">700</text>
+<circle cx="788.0" cy="151.8" r="4" fill="#f59e0b"/>
+<text x="788.0" y="142.8" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#f59e0b">685.8</text>
+<path d="M 72.0 193.5 L 310.7 119.7 L 549.3 118.7 L 788.0 124.4" fill="none" stroke="#10b981" stroke-width="2.5"/>
+<circle cx="72.0" cy="193.5" r="4" fill="#10b981"/>
+<text x="72.0" y="184.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">487.2</text>
+<circle cx="310.7" cy="119.7" r="4" fill="#10b981"/>
+<text x="310.7" y="110.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">838.2</text>
+<circle cx="549.3" cy="118.7" r="4" fill="#10b981"/>
+<text x="549.3" y="109.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">843</text>
+<circle cx="788.0" cy="124.4" r="4" fill="#10b981"/>
+<text x="788.0" y="115.4" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5" fill="#10b981">816</text>
+<text x="24" y="346" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">All three render /login with production Next.js standalone builds. Error rate was 0% across measured levels unless noted in results.json.</text>
+</svg>

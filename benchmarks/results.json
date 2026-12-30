@@ -1,0 +1,595 @@
+{
+  "generatedAt": "2026-12-30T10:20:02.818Z",
+  "environment": {
+    "bunVersion": "1.5.0",
+    "nodeVersion": "v26.15.0",
+    "npmVersion": "12.2.3",
+    "dockerVersion": "Docker version 29.10.2, build 57d3ebd50e"
+  },
+  "targets": {
+    "f39a639": {
+      "label": "Node.js + Supabase (f39a639)",
+      "runtime": "node",
+      "backend": "supabase-mock",
+      "tooling": {
+        "installMs": 8444,
+        "buildMs": 27019,
+        "test": {
+          "medianMs": 9450,
+          "runsMs": [10348, 9450, 9429],
+          "passed": true
+        },
+        "lint": {
+          "medianMs": 16898,
+          "runsMs": [17283, 16739, 16898],
+          "passed": true
+        },
+        "formatCheck": {
+          "medianMs": 8000,
+          "runsMs": [8000, 8053, 7994],
+          "passed": false
+        },
+        "typecheck": {
+          "medianMs": 2891,
+          "runsMs": [13065, 2891, 2852],
+          "passed": true
+        }
+      },
+      "docker": {
+        "imageSizeBytes": 372154771,
+        "imageSizeMb": 354.9,
+        "buildMs": 4173
+      },
+      "runtimeMetrics": {
+        "startupMs": 552,
+        "idleAppRssMb": 122.8,
+        "idlePgMemMb": null,
+        "idleWholeStackMb": null,
+        "healthLoad": [
+          {
+            "concurrency": 1,
+            "durationMs": 4000,
+            "requests": 2438,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 609.4,
+            "p50Ms": 1.44,
+            "p95Ms": 2.63,
+            "p99Ms": 4.11,
+            "appRssMb": 332.1,
+            "appCpuPct": 119
+          },
+          {
+            "concurrency": 10,
+            "durationMs": 4007,
+            "requests": 3091,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 771.5,
+            "p50Ms": 12.48,
+            "p95Ms": 17.57,
+            "p99Ms": 21.71,
+            "appRssMb": 388.2,
+            "appCpuPct": 119.3
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 4007,
+            "requests": 2808,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 700.8,
+            "p50Ms": 61.39,
+            "p95Ms": 123.84,
+            "p99Ms": 217.59,
+            "appRssMb": 418.9,
+            "appCpuPct": 116.1
+          },
+          {
+            "concurrency": 100,
+            "durationMs": 4013,
+            "requests": 3292,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 820.3,
+            "p50Ms": 117.45,
+            "p95Ms": 144.52,
+            "p99Ms": 515.11,
+            "appRssMb": 420.5,
+            "appCpuPct": 119.1
+          }
+        ],
+        "loginLoad": [
+          {
+            "concurrency": 1,
+            "durationMs": 4002,
+            "requests": 847,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 211.6,
+            "p50Ms": 4.59,
+            "p95Ms": 5.53,
+            "p99Ms": 6.54,
+            "appRssMb": 375.5,
+            "appCpuPct": 100.9
+          },
+          {
+            "concurrency": 10,
+            "durationMs": 4008,
+            "requests": 1903,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 474.8,
+            "p50Ms": 20.79,
+            "p95Ms": 26.32,
+            "p99Ms": 29.45,
+            "appRssMb": 415.3,
+            "appCpuPct": 240.3
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 4038,
+            "requests": 2002,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 495.8,
+            "p50Ms": 98.26,
+            "p95Ms": 125.73,
+            "p99Ms": 134.14,
+            "appRssMb": 420,
+            "appCpuPct": 252.1
+          },
+          {
+            "concurrency": 100,
+            "durationMs": 4041,
+            "requests": 2034,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 503.4,
+            "p50Ms": 191.1,
+            "p95Ms": 224.22,
+            "p99Ms": 658.82,
+            "appRssMb": 422.5,
+            "appCpuPct": 259.9
+          }
+        ]
+      }
+    },
+    "e9f5cfa": {
+      "label": "Bun 1.5 + Supabase (e9f5cfa)",
+      "runtime": "bun",
+      "backend": "supabase-mock",
+      "tooling": {
+        "installMs": 252,
+        "buildMs": 26948,
+        "test": {
+          "medianMs": 5943,
+          "runsMs": [6893, 5943, 5941],
+          "passed": true
+        },
+        "lint": {
+          "medianMs": 14359,
+          "runsMs": [16128, 14359, 14262],
+          "passed": true
+        },
+        "formatCheck": {
+          "medianMs": 7621,
+          "runsMs": [7621, 7211, 8794],
+          "passed": false
+        },
+        "typecheck": {
+          "medianMs": 2591,
+          "runsMs": [14167, 2591, 2568],
+          "passed": true
+        }
+      },
+      "docker": {
+        "imageSizeBytes": 364069137,
+        "imageSizeMb": 347.2,
+        "buildMs": 3128
+      },
+      "runtimeMetrics": {
+        "startupMs": 428,
+        "idleAppRssMb": 98,
+        "idlePgMemMb": null,
+        "idleWholeStackMb": null,
+        "healthLoad": [
+          {
+            "concurrency": 1,
+            "durationMs": 4000,
+            "requests": 3846,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 961.4,
+            "p50Ms": 0.84,
+            "p95Ms": 1.96,
+            "p99Ms": 3.4,
+            "appRssMb": 181.7,
+            "appCpuPct": 128.2
+          },
+          {
+            "concurrency": 10,
+            "durationMs": 4007,
+            "requests": 5287,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1319.3,
+            "p50Ms": 6.81,
+            "p95Ms": 13.43,
+            "p99Ms": 17,
+            "appRssMb": 214.8,
+            "appCpuPct": 134
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 4018,
+            "requests": 5746,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1430.1,
+            "p50Ms": 34.3,
+            "p95Ms": 42.7,
+            "p99Ms": 58.89,
+            "appRssMb": 227.7,
+            "appCpuPct": 114.5
+          },
+          {
+            "concurrency": 100,
+            "durationMs": 4050,
+            "requests": 5826,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1438.5,
+            "p50Ms": 68.04,
+            "p95Ms": 84.87,
+            "p99Ms": 100.75,
+            "appRssMb": 232.4,
+            "appCpuPct": 112.6
+          }
+        ],
+        "loginLoad": [
+          {
+            "concurrency": 1,
+            "durationMs": 4002,
+            "requests": 1681,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 420,
+            "p50Ms": 2.25,
+            "p95Ms": 3.11,
+            "p99Ms": 4.16,
+            "appRssMb": 195,
+            "appCpuPct": 103.9
+          },
+          {
+            "concurrency": 10,
+            "durationMs": 4005,
+            "requests": 2750,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 686.6,
+            "p50Ms": 14.22,
+            "p95Ms": 18.1,
+            "p99Ms": 22.94,
+            "appRssMb": 219.5,
+            "appCpuPct": 148.5
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 4054,
+            "requests": 2838,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 700,
+            "p50Ms": 70.78,
+            "p95Ms": 83.73,
+            "p99Ms": 108.06,
+            "appRssMb": 237.7,
+            "appCpuPct": 157.8
+          },
+          {
+            "concurrency": 100,
+            "durationMs": 4125,
+            "requests": 2829,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 685.8,
+            "p50Ms": 143.98,
+            "p95Ms": 175.57,
+            "p99Ms": 265.24,
+            "appRssMb": 214,
+            "appCpuPct": 161.9
+          }
+        ]
+      }
+    },
+    "40bf113": {
+      "label": "Bun 1.5 + PostgreSQL 17 (40bf113)",
+      "runtime": "bun",
+      "backend": "postgres17",
+      "tooling": {
+        "installMs": 243,
+        "buildMs": 27802,
+        "test": {
+          "medianMs": 874,
+          "runsMs": [870, 874, 890],
+          "passed": true
+        },
+        "lint": {
+          "medianMs": 793,
+          "runsMs": [789, 799, 793],
+          "passed": true
+        },
+        "formatCheck": {
+          "medianMs": 106,
+          "runsMs": [113, 106, 104],
+          "passed": true
+        },
+        "typecheck": {
+          "medianMs": 13,
+          "runsMs": [432, 13, 13],
+          "passed": true
+        }
+      },
+      "docker": {
+        "imageSizeBytes": 360500729,
+        "imageSizeMb": 343.8,
+        "buildMs": 35950
+      },
+      "runtimeMetrics": {
+        "startupMs": 412,
+        "idleAppRssMb": 88.1,
+        "idlePgMemMb": 58.2,
+        "idleWholeStackMb": 146.3,
+        "healthLoad": [
+          {
+            "concurrency": 1,
+            "durationMs": 4000,
+            "requests": 5561,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1390.1,
+            "p50Ms": 0.58,
+            "p95Ms": 1.41,
+            "p99Ms": 2.54,
+            "appRssMb": 160.9,
+            "appCpuPct": 125.2,
+            "pgMemMb": 58.1,
+            "pgCpuPct": 0.01
+          },
+          {
+            "concurrency": 10,
+            "durationMs": 4002,
+            "requests": 7562,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 1889.5,
+            "p50Ms": 4.65,
+            "p95Ms": 9.4,
+            "p99Ms": 11.9,
+            "appRssMb": 197.6,
+            "appCpuPct": 128.4,
+            "pgMemMb": 58.1,
+            "pgCpuPct": 0
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 4005,
+            "requests": 8250,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 2060.1,
+            "p50Ms": 23.64,
+            "p95Ms": 30.57,
+            "p99Ms": 44.58,
+            "appRssMb": 202.5,
+            "appCpuPct": 110.4,
+            "pgMemMb": 58.1,
+            "pgCpuPct": 0.01
+          },
+          {
+            "concurrency": 100,
+            "durationMs": 4047,
+            "requests": 8335,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 2059.7,
+            "p50Ms": 48.56,
+            "p95Ms": 59.37,
+            "p99Ms": 62.65,
+            "appRssMb": 199.5,
+            "appCpuPct": 107,
+            "pgMemMb": 58.2,
+            "pgCpuPct": 0
+          }
+        ],
+        "loginLoad": [
+          {
+            "concurrency": 1,
+            "durationMs": 4000,
+            "requests": 1949,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 487.2,
+            "p50Ms": 1.94,
+            "p95Ms": 2.75,
+            "p99Ms": 3.4,
+            "appRssMb": 173,
+            "appCpuPct": 103.5,
+            "pgMemMb": 58.3,
+            "pgCpuPct": 0
+          },
+          {
+            "concurrency": 10,
+            "durationMs": 4012,
+            "requests": 3363,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 838.2,
+            "p50Ms": 11.48,
+            "p95Ms": 14.82,
+            "p99Ms": 19.34,
+            "appRssMb": 194,
+            "appCpuPct": 151.3,
+            "pgMemMb": 58.1,
+            "pgCpuPct": 0
+          },
+          {
+            "concurrency": 50,
+            "durationMs": 4039,
+            "requests": 3405,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 843,
+            "p50Ms": 58.73,
+            "p95Ms": 68.43,
+            "p99Ms": 71.29,
+            "appRssMb": 203.3,
+            "appCpuPct": 161.2,
+            "pgMemMb": 58.1,
+            "pgCpuPct": 0
+          },
+          {
+            "concurrency": 100,
+            "durationMs": 4051,
+            "requests": 3306,
+            "errors": 0,
+            "errorRatePct": 0,
+            "rps": 816,
+            "p50Ms": 121.02,
+            "p95Ms": 135.23,
+            "p99Ms": 153.22,
+            "appRssMb": 217.2,
+            "appCpuPct": 169.3,
+            "pgMemMb": 58.7,
+            "pgCpuPct": 0.31
+          }
+        ]
+      }
+    }
+  },
+  "realtimeSseBunPg17": [
+    {
+      "users": 1,
+      "eventsPublished": 5,
+      "expectedDeliveries": 5,
+      "receivedDeliveries": 5,
+      "deliveryRatePct": 100,
+      "p50Ms": 5.24,
+      "p95Ms": 29.38,
+      "p99Ms": 29.38,
+      "appRssMb": 191.8,
+      "appCpuPct": 2.3,
+      "pgMemMb": 66.2,
+      "pgCpuPct": 0.01
+    },
+    {
+      "users": 10,
+      "eventsPublished": 5,
+      "expectedDeliveries": 50,
+      "receivedDeliveries": 50,
+      "deliveryRatePct": 100,
+      "p50Ms": 6.2,
+      "p95Ms": 29.8,
+      "p99Ms": 29.93,
+      "appRssMb": 148.9,
+      "appCpuPct": 1.5,
+      "pgMemMb": 68.9,
+      "pgCpuPct": 0.01
+    },
+    {
+      "users": 50,
+      "eventsPublished": 5,
+      "expectedDeliveries": 250,
+      "receivedDeliveries": 250,
+      "deliveryRatePct": 100,
+      "p50Ms": 8.05,
+      "p95Ms": 31.99,
+      "p99Ms": 32.16,
+      "appRssMb": 156.4,
+      "appCpuPct": 3.1,
+      "pgMemMb": 69.5,
+      "pgCpuPct": 0.01
+    },
+    {
+      "users": 100,
+      "eventsPublished": 5,
+      "expectedDeliveries": 500,
+      "receivedDeliveries": 500,
+      "deliveryRatePct": 100,
+      "p50Ms": 11.35,
+      "p95Ms": 33.83,
+      "p99Ms": 35.33,
+      "appRssMb": 168.6,
+      "appCpuPct": 4.6,
+      "pgMemMb": 69.5,
+      "pgCpuPct": 0
+    }
+  ],
+  "authenticatedContactsBunPg17": [
+    {
+      "concurrency": 1,
+      "durationMs": 4001,
+      "requests": 3409,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rps": 852,
+      "p50Ms": 1.06,
+      "p95Ms": 1.79,
+      "p99Ms": 2.62,
+      "appRssMb": 177.1,
+      "appCpuPct": 86.7,
+      "pgMemMb": 61,
+      "pgCpuPct": 0.01
+    },
+    {
+      "concurrency": 10,
+      "durationMs": 4004,
+      "requests": 5686,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rps": 1420.2,
+      "p50Ms": 6.84,
+      "p95Ms": 10.09,
+      "p99Ms": 12.06,
+      "appRssMb": 189.8,
+      "appCpuPct": 118.4,
+      "pgMemMb": 64,
+      "pgCpuPct": 0.01
+    },
+    {
+      "concurrency": 50,
+      "durationMs": 4010,
+      "requests": 6785,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rps": 1691.9,
+      "p50Ms": 28.04,
+      "p95Ms": 39.99,
+      "p99Ms": 48.7,
+      "appRssMb": 205,
+      "appCpuPct": 120.2,
+      "pgMemMb": 64.4,
+      "pgCpuPct": 0.02
+    },
+    {
+      "concurrency": 100,
+      "durationMs": 4043,
+      "requests": 7086,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rps": 1752.7,
+      "p50Ms": 55.78,
+      "p95Ms": 67.55,
+      "p99Ms": 94.27,
+      "appRssMb": 200,
+      "appCpuPct": 117,
+      "pgMemMb": 64.2,
+      "pgCpuPct": 1.01
+    }
+  ],
+  "pg17Idle": {
+    "memMb": 33.5,
+    "cpuPct": 0.01
+  }
+}
