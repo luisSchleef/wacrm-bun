@@ -28,23 +28,15 @@ export interface AuthSession {
 }
 
 export type EmailOtpType =
-  | "signup"
-  | "invite"
-  | "magiclink"
-  | "recovery"
-  | "email_change"
-  | "email";
+  'signup' | 'invite' | 'magiclink' | 'recovery' | 'email_change' | 'email';
 
 export type AuthChangeEvent =
-  | "INITIAL_SESSION"
-  | "SIGNED_IN"
-  | "SIGNED_OUT"
-  | "USER_UPDATED";
+  'INITIAL_SESSION' | 'SIGNED_IN' | 'SIGNED_OUT' | 'USER_UPDATED';
 
-export type RealtimeEventType = "INSERT" | "UPDATE" | "DELETE";
+export type RealtimeEventType = 'INSERT' | 'UPDATE' | 'DELETE';
 
 export interface RealtimePostgresChangesFilter {
-  event: "*" | RealtimeEventType;
+  event: '*' | RealtimeEventType;
   schema?: string;
   table: string;
   filter?: string;
@@ -61,9 +53,9 @@ export interface RealtimePayload<T = any> {
 
 export interface RealtimeChannel {
   on(
-    type: "postgres_changes",
+    type: 'postgres_changes',
     filter: RealtimePostgresChangesFilter,
-    callback: (payload: RealtimePayload) => void,
+    callback: (payload: RealtimePayload) => void
   ): RealtimeChannel;
   subscribe(callback?: (status: string) => void): RealtimeChannel;
   unsubscribe(): void;
@@ -77,14 +69,14 @@ export interface StorageBucketApi {
       cacheControl?: string;
       upsert?: boolean;
       contentType?: string;
-    },
+    }
   ): Promise<{ data: { path: string } | null; error: DbError | null }>;
   remove(
-    paths: string[],
+    paths: string[]
   ): Promise<{ data: { path: string }[] | null; error: DbError | null }>;
   createSignedUrl(
     path: string,
-    expiresIn: number,
+    expiresIn: number
   ): Promise<{ data: { signedUrl: string } | null; error: DbError | null }>;
 }
 
@@ -98,7 +90,7 @@ export interface AuthApi {
     error: DbError | null;
   }>;
   onAuthStateChange(
-    callback: (event: AuthChangeEvent, session: AuthSession | null) => void,
+    callback: (event: AuthChangeEvent, session: AuthSession | null) => void
   ): { data: { subscription: { unsubscribe: () => void } } };
   signInWithPassword(credentials: {
     email: string;
@@ -118,7 +110,7 @@ export interface AuthApi {
     data: { user: AuthUser | null; session: AuthSession | null };
     error: DbError | null;
   }>;
-  signOut(options?: { scope?: "global" | "local" | "others" }): Promise<{
+  signOut(options?: { scope?: 'global' | 'local' | 'others' }): Promise<{
     error: DbError | null;
   }>;
   updateUser(attributes: {
@@ -131,16 +123,13 @@ export interface AuthApi {
   }>;
   resetPasswordForEmail(
     email: string,
-    options?: { redirectTo?: string },
+    options?: { redirectTo?: string }
   ): Promise<{ data: Record<string, never> | null; error: DbError | null }>;
   exchangeCodeForSession(code: string): Promise<{
     data: { user: AuthUser | null; session: AuthSession | null };
     error: DbError | null;
   }>;
-  verifyOtp(params: {
-    type: EmailOtpType;
-    token_hash: string;
-  }): Promise<{
+  verifyOtp(params: { type: EmailOtpType; token_hash: string }): Promise<{
     data: { user: AuthUser | null; session: AuthSession | null };
     error: DbError | null;
   }>;
@@ -148,23 +137,23 @@ export interface AuthApi {
 
 export interface FilterOp {
   type:
-    | "eq"
-    | "neq"
-    | "gt"
-    | "gte"
-    | "lt"
-    | "lte"
-    | "like"
-    | "ilike"
-    | "ilikeAnyOf"
-    | "is"
-    | "in"
-    | "contains"
-    | "containedBy"
-    | "overlaps"
-    | "not"
-    | "or"
-    | "filter";
+    | 'eq'
+    | 'neq'
+    | 'gt'
+    | 'gte'
+    | 'lt'
+    | 'lte'
+    | 'like'
+    | 'ilike'
+    | 'ilikeAnyOf'
+    | 'is'
+    | 'in'
+    | 'contains'
+    | 'containedBy'
+    | 'overlaps'
+    | 'not'
+    | 'or'
+    | 'filter';
   column?: string;
   operator?: string;
   value?: unknown;
@@ -179,10 +168,10 @@ export interface OrderSpec {
 
 export interface QuerySpec {
   table: string;
-  action: "select" | "insert" | "update" | "upsert" | "delete";
+  action: 'select' | 'insert' | 'update' | 'upsert' | 'delete';
   columns?: string;
   selectOptions?: {
-    count?: "exact" | "planned" | "estimated";
+    count?: 'exact' | 'planned' | 'estimated';
     head?: boolean;
   };
   returning?: boolean;
@@ -193,13 +182,13 @@ export interface QuerySpec {
     ignoreDuplicates?: boolean;
   };
   deleteOptions?: {
-    count?: "exact" | "planned" | "estimated";
+    count?: 'exact' | 'planned' | 'estimated';
   };
   filters: FilterOp[];
   orders: OrderSpec[];
   limit?: number;
   range?: { from: number; to: number };
-  single?: "single" | "maybeSingle";
+  single?: 'single' | 'maybeSingle';
 }
 
 export interface RpcSpec {
@@ -211,19 +200,19 @@ export interface RpcSpec {
 export interface QueryBuilder<T = any> extends PromiseLike<DbResult<T>> {
   select(
     columns?: string,
-    options?: { count?: "exact" | "planned" | "estimated"; head?: boolean },
+    options?: { count?: 'exact' | 'planned' | 'estimated'; head?: boolean }
   ): QueryBuilder<T>;
   insert(
     values: object | object[],
-    options?: { defaultToNull?: boolean },
+    options?: { defaultToNull?: boolean }
   ): QueryBuilder<T>;
   update(values: object): QueryBuilder<T>;
   upsert(
     values: object | object[],
-    options?: { onConflict?: string; ignoreDuplicates?: boolean },
+    options?: { onConflict?: string; ignoreDuplicates?: boolean }
   ): QueryBuilder<T>;
   delete(options?: {
-    count?: "exact" | "planned" | "estimated";
+    count?: 'exact' | 'planned' | 'estimated';
   }): QueryBuilder<T>;
   filter(column: string, operator: string, value: unknown): QueryBuilder<T>;
   eq(column: string, value: unknown): QueryBuilder<T>;
@@ -248,7 +237,7 @@ export interface QueryBuilder<T = any> extends PromiseLike<DbResult<T>> {
       ascending?: boolean;
       nullsFirst?: boolean;
       referencedTable?: string;
-    },
+    }
   ): QueryBuilder<T>;
   limit(count: number): QueryBuilder<T>;
   range(from: number, to: number): QueryBuilder<T>;

@@ -2,7 +2,7 @@ declare namespace Bun {
   interface SQLTransaction {
     unsafe<T = Record<string, unknown>>(
       query: string,
-      values?: unknown[],
+      values?: unknown[]
     ): Promise<T[]>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (strings: TemplateStringsArray, ...values: unknown[]): Promise<any[]>;
@@ -12,12 +12,12 @@ declare namespace Bun {
     constructor(url: string | Record<string, unknown>);
     unsafe<T = Record<string, unknown>>(
       query: string,
-      values?: unknown[],
+      values?: unknown[]
     ): Promise<T[]>;
     begin<T>(fn: (tx: SQLTransaction) => Promise<T>): Promise<T>;
     listen(
       channel: string,
-      callback: (payload: string) => void,
+      callback: (payload: string) => void
     ): Promise<{ unlisten?: () => Promise<void> }>;
     notify(channel: string, payload: string): Promise<void>;
     close(): Promise<void>;
@@ -33,15 +33,19 @@ declare namespace Bun {
   function file(path: string): BunFile;
   function write(
     destination: string,
-    input: string | Uint8Array | ArrayBuffer | Blob,
+    input: string | Uint8Array | ArrayBuffer | Blob
   ): Promise<number>;
 
   const password: {
     hash(
       password: string,
       options?:
-        | { algorithm: "argon2id" | "argon2d" | "argon2i"; memoryCost?: number; timeCost?: number }
-        | { algorithm: "bcrypt"; cost?: number },
+        | {
+            algorithm: 'argon2id' | 'argon2d' | 'argon2i';
+            memoryCost?: number;
+            timeCost?: number;
+          }
+        | { algorithm: 'bcrypt'; cost?: number }
     ): Promise<string>;
     verify(password: string, hash: string): Promise<boolean>;
   };

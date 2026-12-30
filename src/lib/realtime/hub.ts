@@ -1,5 +1,5 @@
-import { getDatabaseUrl, getSqlPool } from "@/lib/db/sql";
-import type { RealtimeEventType } from "@/lib/db/types";
+import { getDatabaseUrl, getSqlPool } from '@/lib/db/sql';
+import type { RealtimeEventType } from '@/lib/db/types';
 
 export interface RealtimeBroadcastEvent {
   table: string;
@@ -14,7 +14,7 @@ export interface RealtimeBroadcastEvent {
 }
 
 interface RealtimeControlEvent {
-  kind: "session_revoked" | "membership_changed";
+  kind: 'session_revoked' | 'membership_changed';
   sessionId?: string | null;
   userId?: string | null;
   accountId?: string | null;
@@ -37,12 +37,12 @@ export type SubscriberAuthorizer = (sub: {
 }) => Promise<boolean>;
 
 const HYDRATE_TABLES = new Set([
-  "messages",
-  "conversations",
-  "message_reactions",
-  "notifications",
-  "member_presence",
-  "flow_runs",
+  'messages',
+  'conversations',
+  'message_reactions',
+  'notifications',
+  'member_presence',
+  'flow_runs',
 ]);
 
 /**
@@ -66,7 +66,7 @@ export async function defaultAuthorizeSubscriber(sub: {
          AND s.expires_at > NOW()
          AND p.account_id = $3::uuid
        LIMIT 1`,
-      [sub.sessionId, sub.userId, sub.accountId],
+      [sub.sessionId, sub.userId, sub.accountId]
     )) as Array<{ ok: number }>;
     return rows.length === 1;
   } catch {
@@ -94,7 +94,7 @@ export class RealtimeHub {
     this.subscribers.set(sub.id, sub);
     if (this.autoListen) {
       this.ensureListening().catch((err) => {
-        console.error("[realtime] Failed to start PG listener:", err);
+        console.error('[realtime] Failed to start PG listener:', err);
         this.scheduleReconnect();
       });
     }
@@ -145,9 +145,9 @@ export class RealtimeHub {
       const conn = new Bun.SQL(url);
       this.listenSql = conn;
 
-      await conn.listen("wacrm_realtime", (payload: string) => {
+      await conn.listen('wacrm_realtime', (payload: string) => {
         this.handleNotification(payload).catch((err) => {
-          console.error("[realtime] Failed to handle notification:", err);
+          console.error('[realtime] Failed to handle notification:', err);
         });
       });
     })().finally(() => {
@@ -173,11 +173,11 @@ export class RealtimeHub {
 
   private handleControlEvent(ctrl: RealtimeControlEvent): void {
     for (const sub of [...this.subscribers.values()]) {
-      if (ctrl.kind === "session_revoked") {
+      if (ctrl.kind === 'session_revoked') {
         if (ctrl.sessionId && sub.sessionId === ctrl.sessionId) {
           this.terminateSubscriber(sub);
         }
-      } else if (ctrl.kind === "membership_changed") {
+      } else if (ctrl.kind === 'membership_changed') {
         if (
           ctrl.userId &&
           sub.userId === ctrl.userId &&
@@ -195,13 +195,16 @@ export class RealtimeHub {
     let parsed: RealtimeBroadcastEvent | RealtimeControlEvent;
     try {
       parsed = JSON.parse(rawPayload) as
-        | RealtimeBroadcastEvent
-        | RealtimeControlEvent;
+        RealtimeBroadcastEvent | RealtimeControlEvent;
     } catch {
       return;
     }
 
-    if ("kind" in parsed && (parsed.kind === "session_revoked" || parsed.kind === "membership_changed")) {
+    if (
+      'kind' in parsed &&
+      (parsed.kind === 'session_revoked' ||
+        parsed.kind === 'membership_changed')
+    ) {
       this.handleControlEvent(parsed);
       return;
     }
@@ -212,11 +215,11 @@ export class RealtimeHub {
 
     // Notifications are strictly private per recipient user. Fail closed if
     // userId is absent on a notification event.
-    if (evt.table === "notifications" && !evt.userId) return;
+    if (evt.table === 'notifications' && !evt.userId) return;
 
     const candidates = [...this.subscribers.values()].filter((sub) => {
       if (sub.accountId !== evt.accountId) return false;
-      if (evt.table === "notifications" && evt.userId !== sub.userId) {
+      if (evt.table === 'notifications' && evt.userId !== sub.userId) {
         return false;
       }
       return true;
@@ -227,7 +230,7 @@ export class RealtimeHub {
     // If the trigger truncated a large row (>7.4 KB), hydrate full row once.
     if (
       evt.truncated &&
-      evt.eventType !== "DELETE" &&
+      evt.eventType !== 'DELETE' &&
       evt.id &&
       HYDRATE_TABLES.has(evt.table)
     ) {
@@ -235,11 +238,11 @@ export class RealtimeHub {
         const pool = getSqlPool();
         const rows = (await pool.unsafe(
           `SELECT to_jsonb(t) AS row FROM public."${evt.table}" t WHERE id = $1::uuid LIMIT 1`,
-          [evt.id],
+          [evt.id]
         )) as Array<{ row: string | Record<string, unknown> }>;
         if (rows[0]?.row) {
           evt.new =
-            typeof rows[0].row === "string"
+            typeof rows[0].row === 'string'
               ? JSON.parse(rows[0].row)
               : rows[0].row;
           evt.truncated = false;
@@ -269,7 +272,7 @@ export class RealtimeHub {
         } catch {
           this.terminateSubscriber(sub);
         }
-      }),
+      })
     );
   }
 }

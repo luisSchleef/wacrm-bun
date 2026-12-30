@@ -3,7 +3,7 @@ updates:
   # Runtime + dev dependencies. Weekly on Mondays — keeps the noise
   # predictable and aligns with a normal review cycle.
   - package-ecosystem: bun
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
       day: monday
@@ -15,7 +15,7 @@ updates:
     groups:
       types:
         patterns:
-          - "@types/*"
+          - '@types/*'
         update-types:
           - minor
           - patch
@@ -36,7 +36,7 @@ updates:
   # GitHub Actions in .github/workflows/. Catches setup-bun /
   # checkout version bumps that keep the CI matrix healthy.
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
       day: monday

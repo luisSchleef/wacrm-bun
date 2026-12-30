@@ -1,6 +1,6 @@
-import type { DbError } from "./types";
+import type { DbError } from './types';
 
-export type DbRole = "anon" | "authenticated" | "service_role";
+export type DbRole = 'anon' | 'authenticated' | 'service_role';
 
 export interface DbExecContext {
   role: DbRole;
@@ -17,7 +17,7 @@ const globalForSql = globalThis as unknown as {
 export function getDatabaseUrl(): string {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) {
-    throw new Error("DATABASE_URL environment variable is not set");
+    throw new Error('DATABASE_URL environment variable is not set');
   }
   return url;
 }
@@ -44,23 +44,21 @@ export async function closeSqlPool(): Promise<void> {
 }
 
 export function toDbError(err: unknown): DbError {
-  if (err && typeof err === "object") {
+  if (err && typeof err === 'object') {
     const rec = err as Record<string, unknown>;
     const code =
-      typeof rec.errno === "string"
+      typeof rec.errno === 'string'
         ? rec.errno
-        : typeof rec.code === "string"
+        : typeof rec.code === 'string'
           ? rec.code
           : undefined;
     const message =
-      typeof rec.message === "string"
-        ? rec.message
-        : "Database query failed";
+      typeof rec.message === 'string' ? rec.message : 'Database query failed';
     return {
       message,
       code,
-      details: typeof rec.detail === "string" ? rec.detail : null,
-      hint: typeof rec.hint === "string" ? rec.hint : null,
+      details: typeof rec.detail === 'string' ? rec.detail : null,
+      hint: typeof rec.hint === 'string' ? rec.hint : null,
     };
   }
   return { message: String(err) };
@@ -73,10 +71,13 @@ export function toDbError(err: unknown): DbError {
  */
 export async function withDbContext<T>(
   ctx: DbExecContext,
-  fn: (tx: InstanceType<typeof Bun.SQL>) => Promise<T>,
+  fn: (tx: InstanceType<typeof Bun.SQL>) => Promise<T>
 ): Promise<T> {
   if (ctx.signal?.aborted) {
-    throw ctx.signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
+    throw (
+      ctx.signal.reason ??
+      new DOMException('The operation was aborted.', 'AbortError')
+    );
   }
 
   const pool = getSqlPool();
@@ -88,15 +89,15 @@ export async function withDbContext<T>(
       `SELECT set_config('request.jwt.claims', $1, true),
               set_config('request.jwt.claim.sub', $2, true),
               set_config('request.jwt.claim.role', $3, true)`,
-      [JSON.stringify(claims), ctx.userId ?? "", ctx.role],
+      [JSON.stringify(claims), ctx.userId ?? '', ctx.role]
     );
 
-    if (ctx.role === "authenticated") {
-      await tx.unsafe("SET LOCAL ROLE authenticated");
-    } else if (ctx.role === "anon") {
-      await tx.unsafe("SET LOCAL ROLE anon");
+    if (ctx.role === 'authenticated') {
+      await tx.unsafe('SET LOCAL ROLE authenticated');
+    } else if (ctx.role === 'anon') {
+      await tx.unsafe('SET LOCAL ROLE anon');
     } else {
-      await tx.unsafe("SET LOCAL ROLE service_role");
+      await tx.unsafe('SET LOCAL ROLE service_role');
     }
 
     return fn(tx as unknown as InstanceType<typeof Bun.SQL>);
@@ -106,18 +107,21 @@ export async function withDbContext<T>(
 
   return new Promise<T>((resolve, reject) => {
     const onAbort = () => {
-      reject(ctx.signal?.reason ?? new DOMException("The operation was aborted.", "AbortError"));
+      reject(
+        ctx.signal?.reason ??
+          new DOMException('The operation was aborted.', 'AbortError')
+      );
     };
-    ctx.signal!.addEventListener("abort", onAbort, { once: true });
+    ctx.signal!.addEventListener('abort', onAbort, { once: true });
     run.then(
       (val) => {
-        ctx.signal!.removeEventListener("abort", onAbort);
+        ctx.signal!.removeEventListener('abort', onAbort);
         resolve(val);
       },
       (err) => {
-        ctx.signal!.removeEventListener("abort", onAbort);
+        ctx.signal!.removeEventListener('abort', onAbort);
         reject(err);
-      },
+      }
     );
   });
 }

@@ -1,11 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
-import { getSqlPool, toDbError } from "@/lib/db/sql";
-import type { AuthUser, DbError, EmailOtpType } from "@/lib/db/types";
+import { createHash, randomBytes } from 'node:crypto';
+import { getSqlPool, toDbError } from '@/lib/db/sql';
+import type { AuthUser, DbError, EmailOtpType } from '@/lib/db/types';
 import {
   SESSION_TTL_SECONDS,
   signSessionCookie,
   verifySessionCookieSignature,
-} from "./cookie-token";
+} from './cookie-token';
 
 const TOKEN_TTL_SECONDS = 60 * 60; // 1 hour for recovery/verification links
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,7 +22,7 @@ interface UserRow {
 }
 
 function sha256Hex(raw: string): string {
-  return createHash("sha256").update(raw).digest("hex");
+  return createHash('sha256').update(raw).digest('hex');
 }
 
 function toIso(val: Date | string | null | undefined): string | null {
@@ -31,13 +31,13 @@ function toIso(val: Date | string | null | undefined): string | null {
 }
 
 function parseJsonObj(
-  val: Record<string, unknown> | string | null | undefined,
+  val: Record<string, unknown> | string | null | undefined
 ): Record<string, unknown> {
   if (!val) return {};
-  if (typeof val === "string") {
+  if (typeof val === 'string') {
     try {
       const parsed = JSON.parse(val);
-      return parsed && typeof parsed === "object" ? parsed : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
       return {};
     }
@@ -59,10 +59,10 @@ function rowToAuthUser(row: UserRow): AuthUser {
 
 export async function createSessionForUser(
   userId: string,
-  meta?: { userAgent?: string | null; ip?: string | null },
+  meta?: { userAgent?: string | null; ip?: string | null }
 ): Promise<{ cookieValue: string; expiresAt: Date; sessionId: string }> {
   const sql = getSqlPool();
-  const rawToken = randomBytes(32).toString("base64url");
+  const rawToken = randomBytes(32).toString('base64url');
   const tokenHash = sha256Hex(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
   const exp = Math.floor(expiresAt.getTime() / 1000);
@@ -77,7 +77,7 @@ export async function createSessionForUser(
       expiresAt.toISOString(),
       meta?.userAgent ?? null,
       meta?.ip ?? null,
-    ],
+    ]
   )) as Array<{ id: string }>;
 
   const sessionId = rows[0].id;
@@ -99,7 +99,7 @@ export interface VerifiedSession {
 }
 
 export async function verifySession(
-  cookieValue: string | undefined | null,
+  cookieValue: string | undefined | null
 ): Promise<VerifiedSession | null> {
   const parsed = await verifySessionCookieSignature(cookieValue);
   if (!parsed) return null;
@@ -118,7 +118,7 @@ export async function verifySession(
        AND s.token_hash = $3
        AND s.expires_at > NOW()
      LIMIT 1`,
-    [parsed.sessionId, parsed.userId, tokenHash],
+    [parsed.sessionId, parsed.userId, tokenHash]
   )) as Array<UserRow & { session_id: string; expires_at: Date | string }>;
 
   const row = rows[0];
@@ -138,7 +138,7 @@ export async function verifySession(
     expiresAtSec = Math.floor(newExpiresAt.getTime() / 1000);
     await sql.unsafe(
       `UPDATE auth.sessions SET expires_at = $1::timestamptz, updated_at = NOW() WHERE id = $2::uuid`,
-      [newExpiresAt.toISOString(), row.session_id],
+      [newExpiresAt.toISOString(), row.session_id]
     );
     const signed = await signSessionCookie({
       sessionId: row.session_id,
@@ -176,35 +176,37 @@ export async function signUpUser(params: {
 > {
   const email = params.email.trim().toLowerCase();
   if (!EMAIL_RE.test(email)) {
-    return { user: null, error: { message: "Invalid email address" } };
+    return { user: null, error: { message: 'Invalid email address' } };
   }
   if (!params.password || params.password.length < 6) {
     return {
       user: null,
-      error: { message: "Password must be at least 6 characters" },
+      error: { message: 'Password must be at least 6 characters' },
     };
   }
 
   const sql = getSqlPool();
   const requireConfirmation =
-    process.env.AUTH_REQUIRE_EMAIL_CONFIRMATION === "true";
+    process.env.AUTH_REQUIRE_EMAIL_CONFIRMATION === 'true';
 
   try {
     const existing = (await sql.unsafe(
-      "SELECT id FROM auth.users WHERE lower(email) = $1 LIMIT 1",
-      [email],
+      'SELECT id FROM auth.users WHERE lower(email) = $1 LIMIT 1',
+      [email]
     )) as Array<{ id: string }>;
     if (existing.length > 0) {
       return {
         user: null,
-        error: { message: "An account with this email already exists" },
+        error: { message: 'An account with this email already exists' },
       };
     }
 
     const passwordHash = await Bun.password.hash(params.password, {
-      algorithm: "argon2id",
+      algorithm: 'argon2id',
     });
-    const metadata = params.fullName ? { full_name: params.fullName.trim() } : {};
+    const metadata = params.fullName
+      ? { full_name: params.fullName.trim() }
+      : {};
 
     // Inserting into auth.users fires the `on_auth_user_created` trigger
     // (migration 017), atomically provisioning `accounts` and `profiles`.
@@ -218,15 +220,15 @@ export async function signUpUser(params: {
         passwordHash,
         requireConfirmation ? null : new Date().toISOString(),
         JSON.stringify(metadata),
-      ],
+      ]
     )) as UserRow[];
 
     const user = rowToAuthUser(rows[0]);
 
     if (requireConfirmation) {
-      const token = await issueAuthToken(user.id, "signup", email);
+      const token = await issueAuthToken(user.id, 'signup', email);
       await dispatchAuthEmail({
-        type: "signup",
+        type: 'signup',
         to: email,
         token,
         redirectTo: params.emailRedirectTo,
@@ -260,7 +262,7 @@ export async function signInWithPassword(params: {
 > {
   const email = params.email.trim().toLowerCase();
   if (!email || !params.password) {
-    return { user: null, error: { message: "Invalid login credentials" } };
+    return { user: null, error: { message: 'Invalid login credentials' } };
   }
 
   const sql = getSqlPool();
@@ -271,38 +273,38 @@ export async function signInWithPassword(params: {
        FROM auth.users
        WHERE lower(email) = $1
        LIMIT 1`,
-      [email],
+      [email]
     )) as UserRow[];
 
     const row = rows[0];
     if (!row || !row.encrypted_password) {
-      return { user: null, error: { message: "Invalid login credentials" } };
+      return { user: null, error: { message: 'Invalid login credentials' } };
     }
 
     const valid = await Bun.password.verify(
       params.password,
-      row.encrypted_password,
+      row.encrypted_password
     );
     if (!valid) {
-      return { user: null, error: { message: "Invalid login credentials" } };
+      return { user: null, error: { message: 'Invalid login credentials' } };
     }
 
     if (
-      process.env.AUTH_REQUIRE_EMAIL_CONFIRMATION === "true" &&
+      process.env.AUTH_REQUIRE_EMAIL_CONFIRMATION === 'true' &&
       !row.email_confirmed_at
     ) {
-      return { user: null, error: { message: "Email not confirmed" } };
+      return { user: null, error: { message: 'Email not confirmed' } };
     }
 
     // Transparently upgrade migrated Supabase bcrypt hashes ($2a$/$2b$/$2y$)
     // to argon2id on successful login.
-    if (row.encrypted_password.startsWith("$2")) {
+    if (row.encrypted_password.startsWith('$2')) {
       const upgraded = await Bun.password.hash(params.password, {
-        algorithm: "argon2id",
+        algorithm: 'argon2id',
       });
       await sql.unsafe(
-        "UPDATE auth.users SET encrypted_password = $1, updated_at = NOW() WHERE id = $2::uuid",
-        [upgraded, row.id],
+        'UPDATE auth.users SET encrypted_password = $1, updated_at = NOW() WHERE id = $2::uuid',
+        [upgraded, row.id]
       );
     }
 
@@ -324,7 +326,7 @@ export async function signInWithPassword(params: {
 
 export async function signOutSession(
   cookieValue: string | undefined | null,
-  scope: "global" | "local" | "others" = "local",
+  scope: 'global' | 'local' | 'others' = 'local'
 ): Promise<void> {
   const parsed = await verifySessionCookieSignature(cookieValue);
   if (!parsed) return;
@@ -332,19 +334,19 @@ export async function signOutSession(
   const sql = getSqlPool();
   const tokenHash = sha256Hex(parsed.rawToken);
 
-  if (scope === "global") {
-    await sql.unsafe("DELETE FROM auth.sessions WHERE user_id = $1::uuid", [
+  if (scope === 'global') {
+    await sql.unsafe('DELETE FROM auth.sessions WHERE user_id = $1::uuid', [
       parsed.userId,
     ]);
-  } else if (scope === "others") {
+  } else if (scope === 'others') {
     await sql.unsafe(
-      "DELETE FROM auth.sessions WHERE user_id = $1::uuid AND id <> $2::uuid",
-      [parsed.userId, parsed.sessionId],
+      'DELETE FROM auth.sessions WHERE user_id = $1::uuid AND id <> $2::uuid',
+      [parsed.userId, parsed.sessionId]
     );
   } else {
     await sql.unsafe(
-      "DELETE FROM auth.sessions WHERE id = $1::uuid AND token_hash = $2",
-      [parsed.sessionId, tokenHash],
+      'DELETE FROM auth.sessions WHERE id = $1::uuid AND token_hash = $2',
+      [parsed.sessionId, tokenHash]
     );
   }
 }
@@ -356,22 +358,22 @@ export async function updateAuthUser(
     email?: string;
     password?: string;
     data?: Record<string, unknown>;
-  },
+  }
 ): Promise<{ user: AuthUser | null; error: DbError | null }> {
   const sql = getSqlPool();
   try {
-    const sets: string[] = ["updated_at = NOW()"];
+    const sets: string[] = ['updated_at = NOW()'];
     const params: unknown[] = [];
 
     if (attrs.password !== undefined) {
       if (attrs.password.length < 6) {
         return {
           user: null,
-          error: { message: "Password must be at least 6 characters" },
+          error: { message: 'Password must be at least 6 characters' },
         };
       }
       const hash = await Bun.password.hash(attrs.password, {
-        algorithm: "argon2id",
+        algorithm: 'argon2id',
       });
       params.push(hash);
       sets.push(`encrypted_password = $${params.length}`);
@@ -381,16 +383,16 @@ export async function updateAuthUser(
     if (attrs.email !== undefined) {
       const normalized = attrs.email.trim().toLowerCase();
       if (!EMAIL_RE.test(normalized)) {
-        return { user: null, error: { message: "Invalid email address" } };
+        return { user: null, error: { message: 'Invalid email address' } };
       }
       const conflict = (await sql.unsafe(
-        "SELECT id FROM auth.users WHERE lower(email) = $1 AND id <> $2::uuid LIMIT 1",
-        [normalized, userId],
+        'SELECT id FROM auth.users WHERE lower(email) = $1 AND id <> $2::uuid LIMIT 1',
+        [normalized, userId]
       )) as Array<{ id: string }>;
       if (conflict.length > 0) {
         return {
           user: null,
-          error: { message: "Email address is already in use" },
+          error: { message: 'Email address is already in use' },
         };
       }
       nextEmail = normalized;
@@ -401,36 +403,36 @@ export async function updateAuthUser(
     if (attrs.data !== undefined) {
       params.push(JSON.stringify(attrs.data));
       sets.push(
-        `raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || $${params.length}::text::jsonb`,
+        `raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || $${params.length}::text::jsonb`
       );
     }
 
     params.push(userId);
     const rows = (await sql.unsafe(
       `UPDATE auth.users
-       SET ${sets.join(", ")}
+       SET ${sets.join(', ')}
        WHERE id = $${params.length}::uuid
        RETURNING id, email, encrypted_password, email_confirmed_at,
                  raw_user_meta_data, raw_app_meta_data, created_at, updated_at`,
-      params,
+      params
     )) as UserRow[];
 
     if (!rows[0]) {
-      return { user: null, error: { message: "User not found" } };
+      return { user: null, error: { message: 'User not found' } };
     }
 
     if (nextEmail) {
       await sql.unsafe(
-        "UPDATE public.profiles SET email = $1, updated_at = NOW() WHERE user_id = $2::uuid",
-        [nextEmail, userId],
+        'UPDATE public.profiles SET email = $1, updated_at = NOW() WHERE user_id = $2::uuid',
+        [nextEmail, userId]
       );
     }
 
     // Revoke other sessions when password changes.
     if (attrs.password !== undefined) {
       await sql.unsafe(
-        "DELETE FROM auth.sessions WHERE user_id = $1::uuid AND id <> $2::uuid",
-        [userId, currentSessionId],
+        'DELETE FROM auth.sessions WHERE user_id = $1::uuid AND id <> $2::uuid',
+        [userId, currentSessionId]
       );
     }
 
@@ -442,18 +444,18 @@ export async function updateAuthUser(
 
 export async function issueAuthToken(
   userId: string,
-  tokenType: "signup" | "recovery" | "email_change" | "magiclink" | "invite",
-  targetEmail?: string,
+  tokenType: 'signup' | 'recovery' | 'email_change' | 'magiclink' | 'invite',
+  targetEmail?: string
 ): Promise<string> {
   const sql = getSqlPool();
-  const rawToken = randomBytes(32).toString("base64url");
+  const rawToken = randomBytes(32).toString('base64url');
   const tokenHash = sha256Hex(rawToken);
   const expiresAt = new Date(Date.now() + TOKEN_TTL_SECONDS * 1000);
 
   await sql.unsafe(
     `INSERT INTO auth.tokens (user_id, token_hash, token_type, target_email, expires_at)
      VALUES ($1::uuid, $2, $3, $4, $5::timestamptz)`,
-    [userId, tokenHash, tokenType, targetEmail ?? null, expiresAt.toISOString()],
+    [userId, tokenHash, tokenType, targetEmail ?? null, expiresAt.toISOString()]
   );
 
   return rawToken;
@@ -461,7 +463,7 @@ export async function issueAuthToken(
 
 export async function requestPasswordReset(
   email: string,
-  redirectTo?: string,
+  redirectTo?: string
 ): Promise<{ ok: true }> {
   const normalized = email.trim().toLowerCase();
   if (!EMAIL_RE.test(normalized)) {
@@ -470,8 +472,8 @@ export async function requestPasswordReset(
 
   const sql = getSqlPool();
   const rows = (await sql.unsafe(
-    "SELECT id, email FROM auth.users WHERE lower(email) = $1 LIMIT 1",
-    [normalized],
+    'SELECT id, email FROM auth.users WHERE lower(email) = $1 LIMIT 1',
+    [normalized]
   )) as Array<{ id: string; email: string }>;
 
   const user = rows[0];
@@ -480,9 +482,9 @@ export async function requestPasswordReset(
     return { ok: true };
   }
 
-  const token = await issueAuthToken(user.id, "recovery", user.email);
+  const token = await issueAuthToken(user.id, 'recovery', user.email);
   await dispatchAuthEmail({
-    type: "recovery",
+    type: 'recovery',
     to: user.email,
     token,
     redirectTo,
@@ -502,7 +504,7 @@ export async function consumeAuthToken(params: {
   const sql = getSqlPool();
   const tokenHash = sha256Hex(params.token);
   const mappedType =
-    params.type === "email" ? "magiclink" : params.type ?? null;
+    params.type === 'email' ? 'magiclink' : (params.type ?? null);
 
   try {
     const rows = (await sql.unsafe(
@@ -513,7 +515,7 @@ export async function consumeAuthToken(params: {
          AND expires_at > NOW()
          AND ($2::text IS NULL OR token_type = $2)
        RETURNING user_id, token_type, target_email`,
-      [tokenHash, mappedType],
+      [tokenHash, mappedType]
     )) as Array<{
       user_id: string;
       token_type: string;
@@ -522,22 +524,25 @@ export async function consumeAuthToken(params: {
 
     const tokenRow = rows[0];
     if (!tokenRow) {
-      return { user: null, error: { message: "Link is invalid or expired" } };
+      return { user: null, error: { message: 'Link is invalid or expired' } };
     }
 
-    if (tokenRow.token_type === "signup") {
+    if (tokenRow.token_type === 'signup') {
       await sql.unsafe(
-        "UPDATE auth.users SET email_confirmed_at = COALESCE(email_confirmed_at, NOW()), updated_at = NOW() WHERE id = $1::uuid",
-        [tokenRow.user_id],
+        'UPDATE auth.users SET email_confirmed_at = COALESCE(email_confirmed_at, NOW()), updated_at = NOW() WHERE id = $1::uuid',
+        [tokenRow.user_id]
       );
-    } else if (tokenRow.token_type === "email_change" && tokenRow.target_email) {
+    } else if (
+      tokenRow.token_type === 'email_change' &&
+      tokenRow.target_email
+    ) {
       await sql.unsafe(
-        "UPDATE auth.users SET email = $1, email_confirmed_at = NOW(), updated_at = NOW() WHERE id = $2::uuid",
-        [tokenRow.target_email, tokenRow.user_id],
+        'UPDATE auth.users SET email = $1, email_confirmed_at = NOW(), updated_at = NOW() WHERE id = $2::uuid',
+        [tokenRow.target_email, tokenRow.user_id]
       );
       await sql.unsafe(
-        "UPDATE public.profiles SET email = $1, updated_at = NOW() WHERE user_id = $2::uuid",
-        [tokenRow.target_email, tokenRow.user_id],
+        'UPDATE public.profiles SET email = $1, updated_at = NOW() WHERE user_id = $2::uuid',
+        [tokenRow.target_email, tokenRow.user_id]
       );
     }
 
@@ -545,11 +550,11 @@ export async function consumeAuthToken(params: {
       `SELECT id, email, encrypted_password, email_confirmed_at,
               raw_user_meta_data, raw_app_meta_data, created_at, updated_at
        FROM auth.users WHERE id = $1::uuid LIMIT 1`,
-      [tokenRow.user_id],
+      [tokenRow.user_id]
     )) as UserRow[];
 
     if (!userRows[0]) {
-      return { user: null, error: { message: "User not found" } };
+      return { user: null, error: { message: 'User not found' } };
     }
 
     const session = await createSessionForUser(tokenRow.user_id, {
@@ -569,19 +574,18 @@ export async function consumeAuthToken(params: {
 }
 
 async function dispatchAuthEmail(params: {
-  type: "signup" | "recovery" | "email_change";
+  type: 'signup' | 'recovery' | 'email_change';
   to: string;
   token: string;
   redirectTo?: string;
 }): Promise<void> {
   const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
-  const next =
-    params.type === "recovery" ? "/reset-password" : "/dashboard";
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ||
+    'http://localhost:3000';
+  const next = params.type === 'recovery' ? '/reset-password' : '/dashboard';
   let callbackUrl: string;
   if (params.redirectTo) {
-    const sep = params.redirectTo.includes("?") ? "&" : "?";
+    const sep = params.redirectTo.includes('?') ? '&' : '?';
     callbackUrl = `${params.redirectTo}${sep}token_hash=${encodeURIComponent(params.token)}&type=${params.type}`;
   } else {
     callbackUrl = `${baseUrl}/auth/callback?token_hash=${encodeURIComponent(params.token)}&type=${params.type}&next=${encodeURIComponent(next)}`;
@@ -591,8 +595,8 @@ async function dispatchAuthEmail(params: {
   if (webhookUrl) {
     try {
       await fetch(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: params.type,
           to: params.to,
@@ -602,15 +606,15 @@ async function dispatchAuthEmail(params: {
       });
       return;
     } catch (err) {
-      console.error("[auth] Failed to dispatch auth email webhook:", err);
+      console.error('[auth] Failed to dispatch auth email webhook:', err);
     }
   }
 
   // Never print tokens in production logs; allow explicit local dev debugging
   // only when AUTH_LOG_LINKS=true.
   if (
-    process.env.NODE_ENV !== "production" &&
-    process.env.AUTH_LOG_LINKS === "true"
+    process.env.NODE_ENV !== 'production' &&
+    process.env.AUTH_LOG_LINKS === 'true'
   ) {
     console.info(`[auth:${params.type}] ${params.to} -> ${callbackUrl}`);
   }

@@ -1,24 +1,24 @@
-import { cookies } from "next/headers";
+import { cookies } from 'next/headers';
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
-} from "@/lib/auth/cookie-token";
+} from '@/lib/auth/cookie-token';
 import {
   consumeAuthToken,
   signOutSession,
   verifySession,
   type VerifiedSession,
-} from "@/lib/auth/session-store";
-import { createQueryBuilder } from "./builder";
-import { executeQuerySpec, executeRpcSpec } from "./query-builder";
-import { toDbError } from "./sql";
-import type { DbClient, RealtimeChannel } from "./types";
+} from '@/lib/auth/session-store';
+import { createQueryBuilder } from './builder';
+import { executeQuerySpec, executeRpcSpec } from './query-builder';
+import { toDbError } from './sql';
+import type { DbClient, RealtimeChannel } from './types';
 import {
   createSignedMediaUrl,
   deleteStoredObjects,
   writeStoredObject,
-} from "@/lib/storage/local-store";
-import { isMediaBucket } from "@/lib/storage/media-ref";
+} from '@/lib/storage/local-store';
+import { isMediaBucket } from '@/lib/storage/media-ref';
 
 function createNoopChannel(): RealtimeChannel {
   const ch: RealtimeChannel = {
@@ -48,7 +48,7 @@ export async function createClient(): Promise<DbClient> {
         cookieStore.set(
           SESSION_COOKIE_NAME,
           cachedSession.refreshedCookie.value,
-          sessionCookieOptions(cachedSession.refreshedCookie.expiresAt),
+          sessionCookieOptions(cachedSession.refreshedCookie.expiresAt)
         );
       } catch {
         // Ignore cookie writes from read-only Server Component contexts.
@@ -61,12 +61,12 @@ export async function createClient(): Promise<DbClient> {
     const session = await resolveSession();
     if (session) {
       return {
-        role: "authenticated" as const,
+        role: 'authenticated' as const,
         userId: session.user.id,
         signal,
       };
     }
-    return { role: "anon" as const, userId: null, signal };
+    return { role: 'anon' as const, userId: null, signal };
   };
 
   return {
@@ -110,25 +110,25 @@ export async function createClient(): Promise<DbClient> {
       async signInWithPassword() {
         return {
           data: { user: null, session: null },
-          error: { message: "Use POST /api/auth/login to sign in" },
+          error: { message: 'Use POST /api/auth/login to sign in' },
         };
       },
       async signUp() {
         return {
           data: { user: null, session: null },
-          error: { message: "Use POST /api/auth/signup to sign up" },
+          error: { message: 'Use POST /api/auth/signup to sign up' },
         };
       },
       async signOut(options) {
         try {
-          await signOutSession(sessionCookie, options?.scope ?? "local");
+          await signOutSession(sessionCookie, options?.scope ?? 'local');
           cachedSession = null;
           sessionCookie = undefined;
           try {
-            cookieStore.set(SESSION_COOKIE_NAME, "", {
+            cookieStore.set(SESSION_COOKIE_NAME, '', {
               httpOnly: true,
-              sameSite: "lax",
-              path: "/",
+              sameSite: 'lax',
+              path: '/',
               maxAge: 0,
             });
           } catch {
@@ -142,13 +142,13 @@ export async function createClient(): Promise<DbClient> {
       async updateUser() {
         return {
           data: { user: null },
-          error: { message: "Use PATCH /api/auth/user to update user" },
+          error: { message: 'Use PATCH /api/auth/user to update user' },
         };
       },
       async resetPasswordForEmail() {
         return {
           data: null,
-          error: { message: "Use POST /api/auth/forgot-password" },
+          error: { message: 'Use POST /api/auth/forgot-password' },
         };
       },
       async exchangeCodeForSession(code) {
@@ -159,14 +159,14 @@ export async function createClient(): Promise<DbClient> {
         sessionCookie = res.cookieValue;
         cachedSession = {
           user: res.user,
-          sessionId: "",
+          sessionId: '',
           expiresAt: Math.floor(res.expiresAt.getTime() / 1000),
         };
         try {
           cookieStore.set(
             SESSION_COOKIE_NAME,
             res.cookieValue,
-            sessionCookieOptions(res.expiresAt),
+            sessionCookieOptions(res.expiresAt)
           );
         } catch {
           // Ignore in read-only contexts.
@@ -190,14 +190,14 @@ export async function createClient(): Promise<DbClient> {
         sessionCookie = res.cookieValue;
         cachedSession = {
           user: res.user,
-          sessionId: "",
+          sessionId: '',
           expiresAt: Math.floor(res.expiresAt.getTime() / 1000),
         };
         try {
           cookieStore.set(
             SESSION_COOKIE_NAME,
             res.cookieValue,
-            sessionCookieOptions(res.expiresAt),
+            sessionCookieOptions(res.expiresAt)
           );
         } catch {
           // Ignore in read-only contexts.
@@ -245,7 +245,9 @@ export async function createClient(): Promise<DbClient> {
                 };
               }
               return {
-                data: { signedUrl: createSignedMediaUrl(bucket, path, expiresIn) },
+                data: {
+                  signedUrl: createSignedMediaUrl(bucket, path, expiresIn),
+                },
                 error: null,
               };
             } catch (err) {

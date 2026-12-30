@@ -1,27 +1,33 @@
-import { dbAdmin } from '../src/lib/db/admin.ts'
-import { closeSqlPool } from '../src/lib/db/sql.ts'
-import { decrypt, encrypt, isLegacyFormat } from '../src/lib/whatsapp/encryption.ts'
+import { dbAdmin } from '../src/lib/db/admin.ts';
+import { closeSqlPool } from '../src/lib/db/sql.ts';
+import {
+  decrypt,
+  encrypt,
+  isLegacyFormat,
+} from '../src/lib/whatsapp/encryption.ts';
 import {
   formatRotationSummary,
   parseRotationArgs,
   rotateAllTables,
-} from '../src/lib/whatsapp/secret-rotation.ts'
+} from '../src/lib/whatsapp/secret-rotation.ts';
 
 function requiredEnv(name: string): string {
-  const value = process.env[name]?.trim()
-  if (!value) throw new Error(`${name} must be set`)
-  return value
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} must be set`);
+  return value;
 }
 
 async function main(): Promise<number> {
-  const parsed = parseRotationArgs(process.argv.slice(2))
+  const parsed = parseRotationArgs(process.argv.slice(2));
   if (!parsed.ok) {
-    console.error(parsed.error)
-    console.error('Usage: bun run secrets:reencrypt -- [--dry-run] [--batch-size=200]')
-    return 2
+    console.error(parsed.error);
+    console.error(
+      'Usage: bun run secrets:reencrypt -- [--dry-run] [--batch-size=200]'
+    );
+    return 2;
   }
 
-  requiredEnv('DATABASE_URL')
+  requiredEnv('DATABASE_URL');
 
   try {
     const results = await rotateAllTables({
@@ -29,24 +35,32 @@ async function main(): Promise<number> {
       isStale: isLegacyFormat,
       reencrypt: (value) => encrypt(decrypt(value)),
       options: parsed.options,
-    })
+    });
 
-    console.log(parsed.options.dryRun ? 'Dry run: nothing was written.' : 'Re-encryption finished.')
+    console.log(
+      parsed.options.dryRun
+        ? 'Dry run: nothing was written.'
+        : 'Re-encryption finished.'
+    );
     for (const line of formatRotationSummary(results, parsed.options.dryRun)) {
-      console.log(line)
+      console.log(line);
     }
-    return results.some((result) => result.counts.failed > 0) ? 1 : 0
+    return results.some((result) => result.counts.failed > 0) ? 1 : 0;
   } finally {
-    await closeSqlPool()
+    await closeSqlPool();
   }
 }
 
 main().then(
   (code) => {
-    process.exitCode = code
+    process.exitCode = code;
   },
   (err: unknown) => {
-    console.error(err instanceof Error ? `${err.name}: ${err.message}` : 'Re-encryption failed')
-    process.exitCode = 1
-  },
-)
+    console.error(
+      err instanceof Error
+        ? `${err.name}: ${err.message}`
+        : 'Re-encryption failed'
+    );
+    process.exitCode = 1;
+  }
+);

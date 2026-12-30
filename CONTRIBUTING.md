@@ -73,7 +73,7 @@ Not the primary flow, but welcome in specific cases:
 Less likely to land:
 
 - **New features.** The template's scope is intentionally narrow. A
-  "great idea for a CRM" is often a great idea for *your* CRM — i.e.
+  "great idea for a CRM" is often a great idea for _your_ CRM — i.e.
   your fork — but would dilute the template for the next forker.
 - **Stack changes** (different ORM, different UI kit, different auth
   provider). These belong in a fork, not upstream.
@@ -88,7 +88,7 @@ If you do send a PR, the usual rules apply:
 - Fill in the PR template, especially the **Test plan**.
 - One logical change per PR.
 - Commit-message first line is imperative + terse; the body explains
-  the *why*, the diff shows the *what*.
+  the _why_, the diff shows the _what_.
 
 Expect a review within a few days. PRs opened without an issue may be
 closed — open the issue first to align.
@@ -108,19 +108,19 @@ closed — open the issue first to align.
 Even if you never send a PR upstream, these are the scripts you'll use
 in your fork:
 
-| Command | What it does |
-| --- | --- |
-| `bun run dev` | Turbopack dev server on port 3000 (Bun runtime). |
-| `bun run build` | Production build with Bun. Next also runs its own typecheck here. |
-| `bun run start` | Production server (`next start`) on Bun runtime. |
-| `bun run typecheck` | Native typecheck via `bun check`. |
-| `bun run lint` | Native linter (`bun lint --no-script`) with Next.js Core Web Vitals rules. |
-| `bun run db:migrate` | Apply SQL migrations in `db/migrations/` via `Bun.SQL`. |
-| `bun run db:import-supabase` | Import users, data, and media from an existing Supabase instance. |
-| `bun run test` | Native test suite via `bun test` (isolated, parallel, no `.env.local`). |
-| `bun run test:watch` | Native test suite in watch mode via `bun --watch test`. |
-| `bun run format` | Format files natively with `bun fmt`. |
-| `bun run format:check` | Check formatting natively with `bun fmt --check`. Useful in CI. |
+| Command                      | What it does                                                               |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `bun run dev`                | Turbopack dev server on port 3000 (Bun runtime).                           |
+| `bun run build`              | Production build with Bun. Next also runs its own typecheck here.          |
+| `bun run start`              | Production server (`next start`) on Bun runtime.                           |
+| `bun run typecheck`          | Native typecheck via `bun check`.                                          |
+| `bun run lint`               | Native linter (`bun lint --no-script`) with Next.js Core Web Vitals rules. |
+| `bun run db:migrate`         | Apply SQL migrations in `db/migrations/` via `Bun.SQL`.                    |
+| `bun run db:import-supabase` | Import users, data, and media from an existing Supabase instance.          |
+| `bun run test`               | Native test suite via `bun test` (isolated, parallel, no `.env.local`).    |
+| `bun run test:watch`         | Native test suite in watch mode via `bun --watch test`.                    |
+| `bun run format`             | Format files natively with `bun fmt`.                                      |
+| `bun run format:check`       | Check formatting natively with `bun fmt --check`. Useful in CI.            |
 
 ## Licensing
 

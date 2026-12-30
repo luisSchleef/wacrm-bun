@@ -37,13 +37,13 @@ website, self-host docs and comparison guides are at
 
 ## How wacrm compares
 
-| | wacrm | Hosted WhatsApp CRMs (Kommo, Trengo, respond.io, WATI) |
-|---|---|---|
-| Licence | MIT, free | Proprietary subscription |
-| Where your data lives | Your own Supabase project | The vendor's cloud |
-| Per-seat fees | None | Usually per seat or per plan tier |
-| WhatsApp connection | Official Business API (Cloud API) | Official Business API |
-| Public API | Included | Often limited to higher plans |
+|                       | wacrm                             | Hosted WhatsApp CRMs (Kommo, Trengo, respond.io, WATI) |
+| --------------------- | --------------------------------- | ------------------------------------------------------ |
+| Licence               | MIT, free                         | Proprietary subscription                               |
+| Where your data lives | Your own Supabase project         | The vendor's cloud                                     |
+| Per-seat fees         | None                              | Usually per seat or per plan tier                      |
+| WhatsApp connection   | Official Business API (Cloud API) | Official Business API                                  |
+| Public API            | Included                          | Often limited to higher plans                          |
 
 Detailed, sourced head-to-heads, including where each competitor is
 the better pick: [wacrm vs Kommo](https://fabulacrm.tech/blog/wacrm-vs-kommo?utm_source=github&utm_medium=readme) ·
@@ -152,16 +152,16 @@ Kubernetes cluster.
 
 ### Why Hostinger?
 
-| | |
-|---|---|
-| **One-click Git deploy** | Import the repo, push to `main`, Hostinger builds and ships it. No SSH, no Docker, no CI to wire up — this repo's own `main` deploys this way. |
-| **Managed Node.js** | Next.js 16 (App Router, server actions, ISR) runs out of the box on [Premium, Business, and Cloud](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST) shared plans. You don't manage Node versions, processes, or reverse proxies. |
-| **Free SSL + free domain** | Automatic Let's Encrypt on your custom domain (or a free one included with annual plans). HTTPS is on by default — required for the WhatsApp Business webhook. |
-| **Global CDN + LiteSpeed** | Static assets cached at the edge, dynamic routes served from LiteSpeed. Snappy dashboards out of the box, no Cloudflare setup required. |
-| **Env vars + logs in hPanel** | Set the Supabase keys, `ENCRYPTION_KEY` and `META_APP_SECRET` from the panel, or import your local `.env` file there. Nothing secret goes in the repo. Live application logs in the same UI. |
-| **DDoS protection + daily backups** | Built-in, no add-ons. The webhook endpoint is a public target — having protection at the edge matters. |
-| **Cheaper than a VPS** | Plans start at a few dollars a month — order-of-magnitude less than a comparable managed Node.js host, and you don't pay extra for the database (that's Supabase). |
-| **24/7 human support** | Live chat support in 20+ languages — useful when your CRM is the thing your team relies on to talk to customers. |
+|                                     |                                                                                                                                                                                                                                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One-click Git deploy**            | Import the repo, push to `main`, Hostinger builds and ships it. No SSH, no Docker, no CI to wire up — this repo's own `main` deploys this way.                                                                                                     |
+| **Managed Node.js**                 | Next.js 16 (App Router, server actions, ISR) runs out of the box on [Premium, Business, and Cloud](https://www.hostinger.com/web-apps-hosting?REFERRALCODE=WACRMHOST) shared plans. You don't manage Node versions, processes, or reverse proxies. |
+| **Free SSL + free domain**          | Automatic Let's Encrypt on your custom domain (or a free one included with annual plans). HTTPS is on by default — required for the WhatsApp Business webhook.                                                                                     |
+| **Global CDN + LiteSpeed**          | Static assets cached at the edge, dynamic routes served from LiteSpeed. Snappy dashboards out of the box, no Cloudflare setup required.                                                                                                            |
+| **Env vars + logs in hPanel**       | Set the Supabase keys, `ENCRYPTION_KEY` and `META_APP_SECRET` from the panel, or import your local `.env` file there. Nothing secret goes in the repo. Live application logs in the same UI.                                                       |
+| **DDoS protection + daily backups** | Built-in, no add-ons. The webhook endpoint is a public target — having protection at the edge matters.                                                                                                                                             |
+| **Cheaper than a VPS**              | Plans start at a few dollars a month — order-of-magnitude less than a comparable managed Node.js host, and you don't pay extra for the database (that's Supabase).                                                                                 |
+| **24/7 human support**              | Live chat support in 20+ languages — useful when your CRM is the thing your team relies on to talk to customers.                                                                                                                                   |
 
 ### The one-minute version
 
@@ -187,6 +187,7 @@ API config, and production deploy — lives at
 **[fabulacrm.tech/docs](https://fabulacrm.tech/docs?utm_source=github&utm_medium=readme)**.
 
 Key pages:
+
 - [Getting started](https://fabulacrm.tech/docs/getting-started?utm_source=github&utm_medium=readme)
 - [Supabase setup](https://fabulacrm.tech/docs/supabase-setup?utm_source=github&utm_medium=readme)
 - [WhatsApp setup](https://fabulacrm.tech/docs/whatsapp-setup?utm_source=github&utm_medium=readme)

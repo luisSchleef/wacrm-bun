@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { createQueryBuilder } from "./builder";
+import { createQueryBuilder } from './builder';
 import type {
   AuthChangeEvent,
   AuthSession,
@@ -11,9 +11,12 @@ import type {
   RealtimeChannel,
   RealtimePayload,
   RealtimePostgresChangesFilter,
-} from "./types";
+} from './types';
 
-type AuthListener = (event: AuthChangeEvent, session: AuthSession | null) => void;
+type AuthListener = (
+  event: AuthChangeEvent,
+  session: AuthSession | null
+) => void;
 
 interface ChannelHandler {
   filter: RealtimePostgresChangesFilter;
@@ -29,18 +32,17 @@ interface InternalChannel extends RealtimeChannel {
 
 function matchesFilter(
   filter: RealtimePostgresChangesFilter,
-  payload: RealtimePayload,
+  payload: RealtimePayload
 ): boolean {
   if (filter.table !== payload.table) return false;
-  if (filter.event !== "*" && filter.event !== payload.eventType) return false;
+  if (filter.event !== '*' && filter.event !== payload.eventType) return false;
   if (!filter.filter) return true;
 
   // Support standard `column=eq.value` realtime filters used by hooks.
   const eqMatch = /^([a-zA-Z0-9_]+)=eq\.(.+)$/.exec(filter.filter.trim());
   if (!eqMatch) return true;
   const [, col, expected] = eqMatch;
-  const candidate =
-    payload.eventType === "DELETE" ? payload.old : payload.new;
+  const candidate = payload.eventType === 'DELETE' ? payload.old : payload.new;
   const actual = (candidate as Record<string, unknown>)?.[col];
   return actual !== undefined && String(actual) === expected;
 }
@@ -51,8 +53,10 @@ export function createClient(): DbClient {
   if (browserClient) return browserClient;
 
   const authListeners = new Set<AuthListener>();
-  let inflightSession: Promise<{ session: AuthSession | null; error: { message: string } | null }> | null =
-    null;
+  let inflightSession: Promise<{
+    session: AuthSession | null;
+    error: { message: string } | null;
+  }> | null = null;
 
   const notifyAuth = (event: AuthChangeEvent, session: AuthSession | null) => {
     for (const listener of authListeners) {
@@ -69,10 +73,10 @@ export function createClient(): DbClient {
     error: { message: string } | null;
   }> => {
     if (inflightSession) return inflightSession;
-    inflightSession = fetch("/api/auth/session", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store",
+    inflightSession = fetch('/api/auth/session', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
     })
       .then(async (res) => {
         if (!res.ok) {
@@ -89,7 +93,9 @@ export function createClient(): DbClient {
       })
       .catch((err) => ({
         session: null,
-        error: { message: err instanceof Error ? err.message : "Network error" },
+        error: {
+          message: err instanceof Error ? err.message : 'Network error',
+        },
       }))
       .finally(() => {
         inflightSession = null;
@@ -112,18 +118,18 @@ export function createClient(): DbClient {
   };
 
   const ensureSse = () => {
-    if (typeof window === "undefined" || typeof EventSource === "undefined") {
+    if (typeof window === 'undefined' || typeof EventSource === 'undefined') {
       return;
     }
     if (eventSource) return;
 
-    const es = new EventSource("/api/realtime");
+    const es = new EventSource('/api/realtime');
     eventSource = es;
 
     es.onopen = () => {
       sseOpen = true;
       for (const ch of activeChannels) {
-        ch._statusCb?.("SUBSCRIBED");
+        ch._statusCb?.('SUBSCRIBED');
       }
     };
 
@@ -140,7 +146,7 @@ export function createClient(): DbClient {
             try {
               h.callback(parsed);
             } catch (err) {
-              console.error("[realtime] subscriber error:", err);
+              console.error('[realtime] subscriber error:', err);
             }
           }
         }
@@ -150,20 +156,20 @@ export function createClient(): DbClient {
     es.onerror = () => {
       sseOpen = false;
       for (const ch of activeChannels) {
-        ch._statusCb?.("CHANNEL_ERROR");
+        ch._statusCb?.('CHANNEL_ERROR');
       }
     };
   };
 
   const executeQuery = async (
     spec: QuerySpec,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<DbResult> => {
     try {
-      const res = await fetch("/api/db/query", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch('/api/db/query', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(spec),
         signal,
       });
@@ -173,7 +179,7 @@ export function createClient(): DbClient {
       return {
         data: null,
         error: {
-          message: err instanceof Error ? err.message : "Network error",
+          message: err instanceof Error ? err.message : 'Network error',
         },
         count: null,
       };
@@ -186,10 +192,10 @@ export function createClient(): DbClient {
     },
     async rpc(fn: string, args?: Record<string, unknown>) {
       try {
-        const res = await fetch("/api/db/rpc", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
+        const res = await fetch('/api/db/rpc', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ fn, args }),
         });
         return (await res.json()) as DbResult;
@@ -197,7 +203,7 @@ export function createClient(): DbClient {
         return {
           data: null,
           error: {
-            message: err instanceof Error ? err.message : "Network error",
+            message: err instanceof Error ? err.message : 'Network error',
           },
         };
       }
@@ -225,10 +231,10 @@ export function createClient(): DbClient {
       },
       async signInWithPassword(credentials) {
         try {
-          const res = await fetch("/api/auth/login", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(credentials),
           });
           const json = (await res.json()) as {
@@ -239,35 +245,35 @@ export function createClient(): DbClient {
           if (!res.ok || json.error || !json.user) {
             return {
               data: { user: null, session: null },
-              error: { message: json.error || "Invalid login credentials" },
+              error: { message: json.error || 'Invalid login credentials' },
             };
           }
           const session: AuthSession = {
             user: json.user,
             expires_at: json.expires_at,
           };
-          notifyAuth("SIGNED_IN", session);
+          notifyAuth('SIGNED_IN', session);
           return { data: { user: json.user, session }, error: null };
         } catch (err) {
           return {
             data: { user: null, session: null },
             error: {
-              message: err instanceof Error ? err.message : "Sign in failed",
+              message: err instanceof Error ? err.message : 'Sign in failed',
             },
           };
         }
       },
       async signUp({ email, password, options }) {
         try {
-          const res = await fetch("/api/auth/signup", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
+          const res = await fetch('/api/auth/signup', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               email,
               password,
               fullName:
-                typeof options?.data?.full_name === "string"
+                typeof options?.data?.full_name === 'string'
                   ? options.data.full_name
                   : undefined,
               emailRedirectTo: options?.emailRedirectTo,
@@ -281,50 +287,50 @@ export function createClient(): DbClient {
           if (!res.ok || json.error) {
             return {
               data: { user: null, session: null },
-              error: { message: json.error || "Sign up failed" },
+              error: { message: json.error || 'Sign up failed' },
             };
           }
           const session: AuthSession | null =
             json.user && json.expires_at
               ? { user: json.user, expires_at: json.expires_at }
               : null;
-          if (session) notifyAuth("SIGNED_IN", session);
+          if (session) notifyAuth('SIGNED_IN', session);
           return { data: { user: json.user ?? null, session }, error: null };
         } catch (err) {
           return {
             data: { user: null, session: null },
             error: {
-              message: err instanceof Error ? err.message : "Sign up failed",
+              message: err instanceof Error ? err.message : 'Sign up failed',
             },
           };
         }
       },
       async signOut(options) {
         try {
-          await fetch("/api/auth/logout", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ scope: options?.scope ?? "local" }),
+          await fetch('/api/auth/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scope: options?.scope ?? 'local' }),
           });
-          if ((options?.scope ?? "local") !== "others") {
-            notifyAuth("SIGNED_OUT", null);
+          if ((options?.scope ?? 'local') !== 'others') {
+            notifyAuth('SIGNED_OUT', null);
           }
           return { error: null };
         } catch (err) {
           return {
             error: {
-              message: err instanceof Error ? err.message : "Sign out failed",
+              message: err instanceof Error ? err.message : 'Sign out failed',
             },
           };
         }
       },
       async updateUser(attributes) {
         try {
-          const res = await fetch("/api/auth/user", {
-            method: "PATCH",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
+          const res = await fetch('/api/auth/user', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(attributes),
           });
           const json = (await res.json()) as {
@@ -334,26 +340,26 @@ export function createClient(): DbClient {
           if (!res.ok || json.error || !json.user) {
             return {
               data: { user: null },
-              error: { message: json.error || "Failed to update user" },
+              error: { message: json.error || 'Failed to update user' },
             };
           }
-          notifyAuth("USER_UPDATED", { user: json.user });
+          notifyAuth('USER_UPDATED', { user: json.user });
           return { data: { user: json.user }, error: null };
         } catch (err) {
           return {
             data: { user: null },
             error: {
-              message: err instanceof Error ? err.message : "Update failed",
+              message: err instanceof Error ? err.message : 'Update failed',
             },
           };
         }
       },
       async resetPasswordForEmail(email, options) {
         try {
-          const res = await fetch("/api/auth/forgot-password", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
+          const res = await fetch('/api/auth/forgot-password', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               email,
               redirectTo: options?.redirectTo,
@@ -363,7 +369,7 @@ export function createClient(): DbClient {
           if (!res.ok || json.error) {
             return {
               data: null,
-              error: { message: json.error || "Failed to send reset link" },
+              error: { message: json.error || 'Failed to send reset link' },
             };
           }
           return { data: {}, error: null };
@@ -371,7 +377,7 @@ export function createClient(): DbClient {
           return {
             data: null,
             error: {
-              message: err instanceof Error ? err.message : "Reset failed",
+              message: err instanceof Error ? err.message : 'Reset failed',
             },
           };
         }
@@ -379,13 +385,13 @@ export function createClient(): DbClient {
       async exchangeCodeForSession() {
         return {
           data: { user: null, session: null },
-          error: { message: "Use /auth/callback" },
+          error: { message: 'Use /auth/callback' },
         };
       },
       async verifyOtp() {
         return {
           data: { user: null, session: null },
-          error: { message: "Use /auth/callback" },
+          error: { message: 'Use /auth/callback' },
         };
       },
     },
@@ -395,9 +401,9 @@ export function createClient(): DbClient {
           async upload(path, file, options) {
             try {
               const form = new FormData();
-              form.append("bucket", bucket);
-              form.append("path", path);
-              form.append("upsert", String(options?.upsert ?? false));
+              form.append('bucket', bucket);
+              form.append('path', path);
+              form.append('upsert', String(options?.upsert ?? false));
               const blob =
                 file instanceof Blob
                   ? file
@@ -408,13 +414,14 @@ export function createClient(): DbClient {
                           : new Uint8Array(file),
                       ],
                       {
-                        type: options?.contentType || "application/octet-stream",
-                      },
+                        type:
+                          options?.contentType || 'application/octet-stream',
+                      }
                     );
-              form.append("file", blob, path.split("/").pop() || "upload");
-              const res = await fetch("/api/storage/upload", {
-                method: "POST",
-                credentials: "same-origin",
+              form.append('file', blob, path.split('/').pop() || 'upload');
+              const res = await fetch('/api/storage/upload', {
+                method: 'POST',
+                credentials: 'same-origin',
                 body: form,
               });
               const json = (await res.json()) as {
@@ -424,7 +431,7 @@ export function createClient(): DbClient {
               if (!res.ok || json.error) {
                 return {
                   data: null,
-                  error: { message: json.error || "Upload failed" },
+                  error: { message: json.error || 'Upload failed' },
                 };
               }
               return { data: { path: json.path ?? path }, error: null };
@@ -432,17 +439,17 @@ export function createClient(): DbClient {
               return {
                 data: null,
                 error: {
-                  message: err instanceof Error ? err.message : "Upload failed",
+                  message: err instanceof Error ? err.message : 'Upload failed',
                 },
               };
             }
           },
           async remove(paths) {
             try {
-              const res = await fetch("/api/storage/object", {
-                method: "DELETE",
-                credentials: "same-origin",
-                headers: { "Content-Type": "application/json" },
+              const res = await fetch('/api/storage/object', {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ bucket, paths }),
               });
               const json = (await res.json()) as {
@@ -452,7 +459,7 @@ export function createClient(): DbClient {
               if (!res.ok || json.error) {
                 return {
                   data: null,
-                  error: { message: json.error || "Delete failed" },
+                  error: { message: json.error || 'Delete failed' },
                 };
               }
               return { data: json.removed ?? [], error: null };
@@ -460,7 +467,7 @@ export function createClient(): DbClient {
               return {
                 data: null,
                 error: {
-                  message: err instanceof Error ? err.message : "Delete failed",
+                  message: err instanceof Error ? err.message : 'Delete failed',
                 },
               };
             }
@@ -468,7 +475,7 @@ export function createClient(): DbClient {
           async createSignedUrl() {
             return {
               data: null,
-              error: { message: "Signed URLs are server-only" },
+              error: { message: 'Signed URLs are server-only' },
             };
           },
         };
@@ -491,7 +498,7 @@ export function createClient(): DbClient {
             ensureSse();
           }
           if (sseOpen) {
-            cb?.("SUBSCRIBED");
+            cb?.('SUBSCRIBED');
           }
           return ch;
         },

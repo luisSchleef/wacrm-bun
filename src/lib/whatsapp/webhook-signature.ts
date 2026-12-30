@@ -1,4 +1,4 @@
-import crypto from 'node:crypto'
+import crypto from 'node:crypto';
 
 /**
  * Verify the HMAC-SHA256 signature Meta attaches to webhook POSTs.
@@ -32,61 +32,66 @@ import crypto from 'node:crypto'
  * anything else that wants to know how many apps are configured.
  */
 export function parseAppSecrets(raw: string | undefined): string[] {
-  if (!raw) return []
+  if (!raw) return [];
   return raw
     .split(',')
     .map((s) => s.trim())
-    .filter((s) => s.length > 0)
+    .filter((s) => s.length > 0);
 }
 
-function signatureMatches(rawBody: string, signatureHeader: string, secret: string): boolean {
+function signatureMatches(
+  rawBody: string,
+  signatureHeader: string,
+  secret: string
+): boolean {
   const expected =
     'sha256=' +
-    crypto.createHmac('sha256', secret).update(rawBody).digest('hex')
+    crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
 
-  const a = Buffer.from(signatureHeader)
-  const b = Buffer.from(expected)
+  const a = Buffer.from(signatureHeader);
+  const b = Buffer.from(expected);
   // Bail if lengths differ — timingSafeEqual throws otherwise.
-  if (a.length !== b.length) return false
-  return crypto.timingSafeEqual(a, b)
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export interface WebhookSigner {
-  secret: string
-  hasOtherApps: boolean
+  secret: string;
+  hasOtherApps: boolean;
 }
 
 export function verifyMetaWebhookSignature(
   rawBody: string,
-  signatureHeader: string | null,
+  signatureHeader: string | null
 ): WebhookSigner | null {
-  const secrets = [...new Set(parseAppSecrets(process.env.META_APP_SECRET))]
+  const secrets = [...new Set(parseAppSecrets(process.env.META_APP_SECRET))];
   if (secrets.length === 0) {
     console.error(
       '[webhook] META_APP_SECRET is not set — rejecting request. ' +
         'Configure the env var (Meta → App Settings → Basic → App Secret) ' +
-        'to enable signature verification.',
-    )
-    return null
+        'to enable signature verification.'
+    );
+    return null;
   }
 
-  if (!signatureHeader) return null
-  if (!signatureHeader.startsWith('sha256=')) return null
+  if (!signatureHeader) return null;
+  if (!signatureHeader.startsWith('sha256=')) return null;
 
   // Deliberately no early return inside the loop's compare: every
   // candidate is checked with timingSafeEqual, and the loop cost is
   // proportional to the number of configured apps (public knowledge
   // from the operator's point of view), not to the secret contents.
-  let signingSecret: string | null = null
+  let signingSecret: string | null = null;
   for (const secret of secrets) {
-    if (signatureMatches(rawBody, signatureHeader, secret)) signingSecret = secret
+    if (signatureMatches(rawBody, signatureHeader, secret))
+      signingSecret = secret;
   }
-  if (signingSecret === null) return null
-  return { secret: signingSecret, hasOtherApps: secrets.length > 1 }
+  if (signingSecret === null) return null;
+  return { secret: signingSecret, hasOtherApps: secrets.length > 1 };
 }
 
 export function verifyTokenMatches(stored: string, presented: string): boolean {
-  const a = crypto.createHash('sha256').update(stored).digest()
-  const b = crypto.createHash('sha256').update(presented).digest()
-  return crypto.timingSafeEqual(a, b)
+  const a = crypto.createHash('sha256').update(stored).digest();
+  const b = crypto.createHash('sha256').update(presented).digest();
+  return crypto.timingSafeEqual(a, b);
 }

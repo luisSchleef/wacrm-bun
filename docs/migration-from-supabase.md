@@ -55,6 +55,7 @@ before running Step 3. Running the import against an actively changing
 source database can produce missing/mismatched rows during verification.
 
 Provide a media source using either:
+
 - `SOURCE_SUPABASE_URL` + `SOURCE_SUPABASE_SERVICE_ROLE_KEY` (downloads
   private buckets from Supabase Storage API), OR
 - `SOURCE_STORAGE_DIR` (copies files directly from a local/mounted

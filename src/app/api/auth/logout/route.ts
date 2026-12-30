@@ -1,18 +1,18 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/cookie-token";
-import { signOutSession } from "@/lib/auth/session-store";
+import { cookies } from 'next/headers';
+import { NextResponse } from 'next/server';
+import { SESSION_COOKIE_NAME } from '@/lib/auth/cookie-token';
+import { signOutSession } from '@/lib/auth/session-store';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  let scope: "global" | "local" | "others" = "local";
+  let scope: 'global' | 'local' | 'others' = 'local';
   try {
     const body = (await request.json()) as { scope?: string };
     if (
-      body.scope === "global" ||
-      body.scope === "local" ||
-      body.scope === "others"
+      body.scope === 'global' ||
+      body.scope === 'local' ||
+      body.scope === 'others'
     ) {
       scope = body.scope;
     }
@@ -25,14 +25,14 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json(
     { ok: true },
-    { status: 200, headers: { "Cache-Control": "no-store" } },
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );
 
-  if (scope !== "others") {
-    response.cookies.set(SESSION_COOKIE_NAME, "", {
+  if (scope !== 'others') {
+    response.cookies.set(SESSION_COOKIE_NAME, '', {
       httpOnly: true,
-      sameSite: "lax",
-      path: "/",
+      sameSite: 'lax',
+      path: '/',
       maxAge: 0,
     });
   }

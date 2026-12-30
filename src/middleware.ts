@@ -1,18 +1,18 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server';
 import {
   SESSION_COOKIE_NAME,
   verifySessionCookieSignature,
-} from '@/lib/auth/cookie-token'
+} from '@/lib/auth/cookie-token';
 
 export async function middleware(request: NextRequest) {
-  const rawCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value
-  const session = await verifySessionCookieSignature(rawCookie)
-  const user = session ? { id: session.userId } : null
+  const rawCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionCookieSignature(rawCookie);
+  const user = session ? { id: session.userId } : null;
 
   // If a malformed or expired session cookie was presented, clear it on
   // whichever response we return (including redirects) so the browser stops
   // replaying a dead token.
-  const shouldClearCookie = Boolean(rawCookie && !session)
+  const shouldClearCookie = Boolean(rawCookie && !session);
 
   const applySessionCookies = <T extends NextResponse>(response: T): T => {
     if (shouldClearCookie) {
@@ -21,10 +21,10 @@ export async function middleware(request: NextRequest) {
         sameSite: 'lax',
         path: '/',
         maxAge: 0,
-      })
+      });
     }
-    return response
-  }
+    return response;
+  };
 
   // Auth pages - redirect to dashboard if already logged in.
   // Exception: when an invite token is in the query string we send the
@@ -35,20 +35,20 @@ export async function middleware(request: NextRequest) {
       request.nextUrl.pathname === '/signup' ||
       request.nextUrl.pathname === '/forgot-password')
   ) {
-    const url = request.nextUrl.clone()
-    const inviteToken = request.nextUrl.searchParams.get('invite')
+    const url = request.nextUrl.clone();
+    const inviteToken = request.nextUrl.searchParams.get('invite');
     if (
       inviteToken &&
       (request.nextUrl.pathname === '/login' ||
         request.nextUrl.pathname === '/signup')
     ) {
-      url.pathname = `/join/${encodeURIComponent(inviteToken)}`
-      url.search = ''
+      url.pathname = `/join/${encodeURIComponent(inviteToken)}`;
+      url.search = '';
     } else {
-      url.pathname = '/dashboard'
-      url.search = ''
+      url.pathname = '/dashboard';
+      url.search = '';
     }
-    return applySessionCookies(NextResponse.redirect(url))
+    return applySessionCookies(NextResponse.redirect(url));
   }
 
   // Protected pages - redirect to login if not authenticated.
@@ -65,14 +65,14 @@ export async function middleware(request: NextRequest) {
     '/agents',
     '/notifications',
     '/settings',
-  ]
+  ];
   if (
     !user &&
     protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path))
   ) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return applySessionCookies(NextResponse.redirect(url))
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    return applySessionCookies(NextResponse.redirect(url));
   }
 
   // API routes that need auth (not webhooks)
@@ -83,14 +83,14 @@ export async function middleware(request: NextRequest) {
   ) {
     return applySessionCookies(
       NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    )
+    );
   }
 
-  return applySessionCookies(NextResponse.next({ request }))
+  return applySessionCookies(NextResponse.next({ request }));
 }
 
 export const config = {
   matcher: [
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
-}
+};

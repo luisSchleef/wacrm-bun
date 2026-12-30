@@ -33,58 +33,58 @@
  * the stub on (account_id, name, language).
  */
 
-import type { SupabaseClient } from '@/lib/db/types'
-import { isSignedByAccountApp, type AppBindingConfig } from './app-binding'
+import type { SupabaseClient } from '@/lib/db/types';
+import { isSignedByAccountApp, type AppBindingConfig } from './app-binding';
 import {
   clearsRejectionReason,
   templateStatusFromWebhookEvent,
-} from './template-status-normalize'
-import type { WebhookSigner } from './webhook-signature'
+} from './template-status-normalize';
+import type { WebhookSigner } from './webhook-signature';
 
 const TEMPLATE_WEBHOOK_FIELDS = new Set([
   'message_template_status_update',
   'message_template_quality_update',
   'message_template_components_update',
-])
+]);
 
 export function isTemplateWebhookField(field: string): boolean {
-  return TEMPLATE_WEBHOOK_FIELDS.has(field)
+  return TEMPLATE_WEBHOOK_FIELDS.has(field);
 }
 
 interface TemplateStatusUpdateValue {
-  event?: string
-  message_template_id?: string | number
-  message_template_name?: string
-  message_template_language?: string
-  reason?: string
+  event?: string;
+  message_template_id?: string | number;
+  message_template_name?: string;
+  message_template_language?: string;
+  reason?: string;
 }
 
 interface TemplateQualityUpdateValue {
-  message_template_id?: string | number
-  message_template_name?: string
-  message_template_language?: string
-  previous_quality_score?: string
-  new_quality_score?: string
+  message_template_id?: string | number;
+  message_template_name?: string;
+  message_template_language?: string;
+  previous_quality_score?: string;
+  new_quality_score?: string;
 }
 
 interface TemplateComponentsUpdateValue {
-  message_template_id?: string | number
-  message_template_name?: string
-  message_template_language?: string
+  message_template_id?: string | number;
+  message_template_name?: string;
+  message_template_language?: string;
 }
 
 export interface TemplateWebhookChange {
-  field: string
-  value: unknown
-  wabaId?: string
-  signer: WebhookSigner
+  field: string;
+  value: unknown;
+  wabaId?: string;
+  signer: WebhookSigner;
 }
 
 /** `body_text` is NOT NULL; the sync route uses '' for a body-less template too. */
-const STUB_BODY_TEXT = ''
-const DEFAULT_TEMPLATE_LANGUAGE = 'en_US'
+const STUB_BODY_TEXT = '';
+const DEFAULT_TEMPLATE_LANGUAGE = 'en_US';
 /** Postgres unique_violation — the row appeared between our UPDATE and INSERT. */
-const PG_UNIQUE_VIOLATION = '23505'
+const PG_UNIQUE_VIOLATION = '23505';
 
 /**
  * Dispatch a single change record to the matching handler. Returns
@@ -97,7 +97,7 @@ export async function handleTemplateWebhookChange(
   // SupabaseClient typed loosely — the webhook route lazy-initialises
   // the admin client and exposes it as `any`. Type as the generic
   // SupabaseClient here so this module is testable in isolation.
-  supabase: SupabaseClient,
+  supabase: SupabaseClient
 ): Promise<void> {
   switch (change.field) {
     case 'message_template_status_update':
@@ -105,78 +105,76 @@ export async function handleTemplateWebhookChange(
         change.value as TemplateStatusUpdateValue,
         supabase,
         change.wabaId,
-        change.signer,
-      )
-      return
+        change.signer
+      );
+      return;
     case 'message_template_quality_update':
       await handleQualityUpdate(
         change.value as TemplateQualityUpdateValue,
         supabase,
         change.wabaId,
-        change.signer,
-      )
-      return
+        change.signer
+      );
+      return;
     case 'message_template_components_update':
-      handleComponentsUpdate(
-        change.value as TemplateComponentsUpdateValue,
-      )
-      return
+      handleComponentsUpdate(change.value as TemplateComponentsUpdateValue);
+      return;
   }
 }
 
 interface WabaConfig extends AppBindingConfig {
-  user_id: string
+  user_id: string;
 }
 
 interface TemplateEvent {
-  kind: string
-  metaTemplateId: string
-  name: string | undefined
-  language: string | undefined
-  wabaId: string | undefined
-  signer: WebhookSigner
-  fields: Record<string, unknown>
-  supabase: SupabaseClient
+  kind: string;
+  metaTemplateId: string;
+  name: string | undefined;
+  language: string | undefined;
+  wabaId: string | undefined;
+  signer: WebhookSigner;
+  fields: Record<string, unknown>;
+  supabase: SupabaseClient;
 }
 
 function describeTemplate(event: TemplateEvent): string {
-  return `meta_template_id ${event.metaTemplateId} (${event.name ?? 'unnamed'}), WABA ${event.wabaId ?? 'unknown'}`
+  return `meta_template_id ${event.metaTemplateId} (${event.name ?? 'unnamed'}), WABA ${event.wabaId ?? 'unknown'}`;
 }
 
 async function findConfigsForWaba(event: TemplateEvent): Promise<WabaConfig[]> {
   if (!event.wabaId) {
     console.warn(
-      `[template-webhook] ${event.kind} for template ${describeTemplate(event)} — no WABA id on the webhook entry, cannot resolve the account; run "Sync from Meta".`,
-    )
-    return []
+      `[template-webhook] ${event.kind} for template ${describeTemplate(event)} — no WABA id on the webhook entry, cannot resolve the account; run "Sync from Meta".`
+    );
+    return [];
   }
 
   const { data, error } = await event.supabase
     .from('whatsapp_config')
     .select('*')
-    .eq('waba_id', event.wabaId)
+    .eq('waba_id', event.wabaId);
 
   if (error) {
     console.error(
       `[template-webhook] ${event.kind} for template ${describeTemplate(event)} — whatsapp_config lookup failed:`,
-      error.message,
-    )
-    return []
+      error.message
+    );
+    return [];
   }
   if (!data || data.length === 0) {
     console.warn(
-      `[template-webhook] ${event.kind} for template ${describeTemplate(event)} — no whatsapp_config rows match that WABA id; event ignored.`,
-    )
-    return []
+      `[template-webhook] ${event.kind} for template ${describeTemplate(event)} — no whatsapp_config rows match that WABA id; event ignored.`
+    );
+    return [];
   }
 
-  const signedConfigs: WabaConfig[] = []
+  const signedConfigs: WabaConfig[] = [];
   for (const config of data as WabaConfig[]) {
     if (await isSignedByAccountApp(event.supabase, config, event.signer)) {
-      signedConfigs.push(config)
+      signedConfigs.push(config);
     }
   }
-  return signedConfigs
+  return signedConfigs;
 }
 
 function updateTemplateInAccounts(event: TemplateEvent, configs: WabaConfig[]) {
@@ -186,26 +184,26 @@ function updateTemplateInAccounts(event: TemplateEvent, configs: WabaConfig[]) {
     .eq('meta_template_id', event.metaTemplateId)
     .in(
       'account_id',
-      configs.map((config) => config.account_id),
+      configs.map((config) => config.account_id)
     )
-    .select('id')
+    .select('id');
 }
 
 async function applyTemplateEvent(event: TemplateEvent): Promise<void> {
-  const configs = await findConfigsForWaba(event)
-  if (configs.length === 0) return
+  const configs = await findConfigsForWaba(event);
+  if (configs.length === 0) return;
 
-  const { data, error } = await updateTemplateInAccounts(event, configs)
+  const { data, error } = await updateTemplateInAccounts(event, configs);
   if (error) {
     console.error(
       `[template-webhook] ${event.kind} failed for meta_template_id`,
       event.metaTemplateId,
-      error.message,
-    )
-    return
+      error.message
+    );
+    return;
   }
   if (!data || data.length === 0) {
-    await createStubForUnknownTemplate(event, configs)
+    await createStubForUnknownTemplate(event, configs);
   }
 }
 
@@ -213,37 +211,37 @@ async function handleStatusUpdate(
   value: TemplateStatusUpdateValue,
   supabase: SupabaseClient,
   wabaId: string | undefined,
-  signer: WebhookSigner,
+  signer: WebhookSigner
 ): Promise<void> {
   const metaTemplateId =
     value.message_template_id !== undefined
       ? String(value.message_template_id)
-      : null
+      : null;
   if (!metaTemplateId || !value.event) {
     console.warn(
       '[template-webhook] status update missing message_template_id or event:',
-      value,
-    )
-    return
+      value
+    );
+    return;
   }
 
-  const status = templateStatusFromWebhookEvent(value.event)
+  const status = templateStatusFromWebhookEvent(value.event);
   if (!status) {
     console.info(
-      `[template-webhook] event ${value.event} for meta_template_id ${metaTemplateId} is not a status change; status left as is`,
-    )
-    return
+      `[template-webhook] event ${value.event} for meta_template_id ${metaTemplateId} is not a status change; status left as is`
+    );
+    return;
   }
 
   // Persist the rejection reason on REJECTED — that's the only event
   // where Meta sends a human-readable explanation.
-  const update: Record<string, unknown> = { status }
+  const update: Record<string, unknown> = { status };
   if (status === 'REJECTED') {
-    update.rejection_reason = value.reason ?? 'Rejected by Meta'
-    update.submission_error = null
+    update.rejection_reason = value.reason ?? 'Rejected by Meta';
+    update.submission_error = null;
   } else if (clearsRejectionReason(status)) {
-    update.rejection_reason = null
-    update.submission_error = null
+    update.rejection_reason = null;
+    update.submission_error = null;
   }
 
   await applyTemplateEvent({
@@ -255,32 +253,32 @@ async function handleStatusUpdate(
     signer,
     fields: update,
     supabase,
-  })
+  });
 }
 
 async function handleQualityUpdate(
   value: TemplateQualityUpdateValue,
   supabase: SupabaseClient,
   wabaId: string | undefined,
-  signer: WebhookSigner,
+  signer: WebhookSigner
 ): Promise<void> {
   const metaTemplateId =
     value.message_template_id !== undefined
       ? String(value.message_template_id)
-      : null
+      : null;
   if (!metaTemplateId) {
     console.warn(
       '[template-webhook] quality update missing message_template_id:',
-      value,
-    )
-    return
+      value
+    );
+    return;
   }
 
-  const raw = value.new_quality_score
+  const raw = value.new_quality_score;
   const score =
     raw && ['GREEN', 'YELLOW', 'RED'].includes(raw.toUpperCase())
       ? (raw.toUpperCase() as 'GREEN' | 'YELLOW' | 'RED')
-      : null
+      : null;
 
   await applyTemplateEvent({
     kind: 'quality update',
@@ -291,7 +289,7 @@ async function handleQualityUpdate(
     signer,
     fields: { quality_score: score },
     supabase,
-  })
+  });
 }
 
 /**
@@ -304,25 +302,25 @@ async function handleQualityUpdate(
  */
 async function createStubForUnknownTemplate(
   event: TemplateEvent,
-  configs: WabaConfig[],
+  configs: WabaConfig[]
 ): Promise<void> {
-  const { kind, metaTemplateId, name, supabase } = event
-  const where = describeTemplate(event)
+  const { kind, metaTemplateId, name, supabase } = event;
+  const where = describeTemplate(event);
 
   if (!name) {
     console.warn(
-      `[template-webhook] ${kind} for unknown template ${where} — event has no message_template_name, cannot create a stub row; run "Sync from Meta".`,
-    )
-    return
+      `[template-webhook] ${kind} for unknown template ${where} — event has no message_template_name, cannot create a stub row; run "Sync from Meta".`
+    );
+    return;
   }
   if (configs.length > 1) {
     console.warn(
-      `[template-webhook] ${kind} for unknown template ${where} — ${configs.length} whatsapp_config rows match that WABA id; not creating a stub. Run "Sync from Meta" for the owning account.`,
-    )
-    return
+      `[template-webhook] ${kind} for unknown template ${where} — ${configs.length} whatsapp_config rows match that WABA id; not creating a stub. Run "Sync from Meta" for the owning account.`
+    );
+    return;
   }
 
-  const config = configs[0]
+  const config = configs[0];
   // account_id is tenancy; user_id is the NOT NULL audit FK — the
   // config owner, same convention the webhook uses for inbound writes.
   // `category` and `status` fall back to their column defaults unless
@@ -335,25 +333,25 @@ async function createStubForUnknownTemplate(
     language: event.language || DEFAULT_TEMPLATE_LANGUAGE,
     body_text: STUB_BODY_TEXT,
     ...event.fields,
-  }
+  };
 
   const { error: insertError } = await supabase
     .from('message_templates')
-    .insert(stub)
+    .insert(stub);
 
   if (!insertError) {
     console.info(
-      `[template-webhook] ${kind} for unknown template ${where} — created stub row for account ${config.account_id}; run "Sync from Meta" to backfill components.`,
-    )
-    return
+      `[template-webhook] ${kind} for unknown template ${where} — created stub row for account ${config.account_id}; run "Sync from Meta" to backfill components.`
+    );
+    return;
   }
 
   if ((insertError as { code?: string }).code !== PG_UNIQUE_VIOLATION) {
     console.error(
       `[template-webhook] ${kind} for unknown template ${where} — stub insert failed:`,
-      insertError.message,
-    )
-    return
+      insertError.message
+    );
+    return;
   }
 
   // Unique violation: either a concurrent sync/webhook just created the
@@ -361,18 +359,18 @@ async function createStubForUnknownTemplate(
   // row that isn't linked to this meta_template_id. Retry the original
   // UPDATE once — it covers the first case; the second still needs a
   // sync and is logged as such.
-  const { data, error } = await updateTemplateInAccounts(event, configs)
+  const { data, error } = await updateTemplateInAccounts(event, configs);
   if (error) {
     console.error(
       `[template-webhook] ${kind} for unknown template ${where} — retry after unique violation failed:`,
-      error.message,
-    )
-    return
+      error.message
+    );
+    return;
   }
   if (!data || data.length === 0) {
     console.warn(
-      `[template-webhook] ${kind} for unknown template ${where} — a local row with the same name/language exists but is not linked to this meta_template_id; run "Sync from Meta" to link it.`,
-    )
+      `[template-webhook] ${kind} for unknown template ${where} — a local row with the same name/language exists but is not linked to this meta_template_id; run "Sync from Meta" to link it.`
+    );
   }
 }
 
@@ -391,6 +389,6 @@ function handleComponentsUpdate(value: TemplateComponentsUpdateValue): void {
     '[template-webhook] components updated by Meta for template',
     value.message_template_id,
     value.message_template_name,
-    '— run "Sync from Meta" in Settings to pull the new components.',
-  )
+    '— run "Sync from Meta" in Settings to pull the new components.'
+  );
 }

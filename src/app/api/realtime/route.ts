@@ -1,20 +1,20 @@
-import { randomUUID } from "node:crypto";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/cookie-token";
-import { verifySession } from "@/lib/auth/session-store";
-import { getRealtimeHub } from "@/lib/realtime/hub";
+import { randomUUID } from 'node:crypto';
+import { cookies } from 'next/headers';
+import { NextResponse } from 'next/server';
+import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
+import { SESSION_COOKIE_NAME } from '@/lib/auth/cookie-token';
+import { verifySession } from '@/lib/auth/session-store';
+import { getRealtimeHub } from '@/lib/realtime/hub';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const cookieStore = await cookies();
   const session = await verifySession(
-    cookieStore.get(SESSION_COOKIE_NAME)?.value,
+    cookieStore.get(SESSION_COOKIE_NAME)?.value
   );
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   let ctx;
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   }
 
   if (ctx.userId !== session.user.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const encoder = new TextEncoder();
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
       };
 
       // Initial comment so the browser EventSource opens immediately.
-      safeEnqueue(": connected\n\n");
+      safeEnqueue(': connected\n\n');
 
       unsubscribe = hub.subscribe({
         id: subId,
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
           const payload = {
             eventType: evt.eventType,
             table: evt.table,
-            schema: "public",
+            schema: 'public',
             new: evt.new,
             old: evt.old,
           };
@@ -91,7 +91,7 @@ export async function GET(request: Request) {
           .verifySubscriber(subId)
           .then((ok) => {
             if (ok && !closed) {
-              safeEnqueue(": keepalive\n\n");
+              safeEnqueue(': keepalive\n\n');
             }
           })
           .catch(() => {
@@ -99,7 +99,7 @@ export async function GET(request: Request) {
           });
       }, 25_000);
 
-      request.signal.addEventListener("abort", closeStream, { once: true });
+      request.signal.addEventListener('abort', closeStream, { once: true });
     },
     cancel() {
       closed = true;
@@ -117,10 +117,10 @@ export async function GET(request: Request) {
   return new Response(stream, {
     status: 200,
     headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
     },
   });
 }

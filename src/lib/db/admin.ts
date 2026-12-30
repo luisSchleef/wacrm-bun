@@ -1,13 +1,13 @@
-import { createQueryBuilder } from "./builder";
-import { executeQuerySpec, executeRpcSpec } from "./query-builder";
-import { toDbError } from "./sql";
-import type { DbClient, RealtimeChannel } from "./types";
+import { createQueryBuilder } from './builder';
+import { executeQuerySpec, executeRpcSpec } from './query-builder';
+import { toDbError } from './sql';
+import type { DbClient, RealtimeChannel } from './types';
 import {
   createSignedMediaUrl,
   deleteStoredObjects,
   writeStoredObject,
-} from "@/lib/storage/local-store";
-import { isMediaBucket } from "@/lib/storage/media-ref";
+} from '@/lib/storage/local-store';
+import { isMediaBucket } from '@/lib/storage/media-ref';
 
 function createNoopChannel(): RealtimeChannel {
   const ch: RealtimeChannel = {
@@ -31,11 +31,11 @@ export function dbAdmin(): DbClient {
   cachedAdminClient = {
     from(table: string) {
       return createQueryBuilder(table, (spec, signal) =>
-        executeQuerySpec({ role: "service_role", signal }, spec, false),
+        executeQuerySpec({ role: 'service_role', signal }, spec, false)
       );
     },
     rpc(fn: string, args?: Record<string, unknown>) {
-      return executeRpcSpec({ role: "service_role" }, { fn, args }, false);
+      return executeRpcSpec({ role: 'service_role' }, { fn, args }, false);
     },
     auth: {
       async getUser() {
@@ -50,13 +50,13 @@ export function dbAdmin(): DbClient {
       async signInWithPassword() {
         return {
           data: { user: null, session: null },
-          error: { message: "Not available on admin client" },
+          error: { message: 'Not available on admin client' },
         };
       },
       async signUp() {
         return {
           data: { user: null, session: null },
-          error: { message: "Not available on admin client" },
+          error: { message: 'Not available on admin client' },
         };
       },
       async signOut() {
@@ -65,25 +65,25 @@ export function dbAdmin(): DbClient {
       async updateUser() {
         return {
           data: { user: null },
-          error: { message: "Not available on admin client" },
+          error: { message: 'Not available on admin client' },
         };
       },
       async resetPasswordForEmail() {
         return {
           data: null,
-          error: { message: "Not available on admin client" },
+          error: { message: 'Not available on admin client' },
         };
       },
       async exchangeCodeForSession() {
         return {
           data: { user: null, session: null },
-          error: { message: "Not available on admin client" },
+          error: { message: 'Not available on admin client' },
         };
       },
       async verifyOtp() {
         return {
           data: { user: null, session: null },
-          error: { message: "Not available on admin client" },
+          error: { message: 'Not available on admin client' },
         };
       },
     },

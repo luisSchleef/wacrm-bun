@@ -85,11 +85,11 @@ real IP. A Next.js route handler can't see the socket address, so the
 app reads it from a header your proxy sets. Choose that header with
 `TRUSTED_CLIENT_IP_HEADER` in `.env.local`:
 
-| Your setup | Setting |
-|---|---|
-| Behind Cloudflare (proxied DNS) | `TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip` |
-| nginx or Caddy that overwrites `X-Real-IP` | `TRUSTED_CLIENT_IP_HEADER=x-real-ip` |
-| A proxy that appends to `X-Forwarded-For` | `TRUSTED_CLIENT_IP_HEADER=x-forwarded-for` |
+| Your setup                                 | Setting                                     |
+| ------------------------------------------ | ------------------------------------------- |
+| Behind Cloudflare (proxied DNS)            | `TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip` |
+| nginx or Caddy that overwrites `X-Real-IP` | `TRUSTED_CLIENT_IP_HEADER=x-real-ip`        |
+| A proxy that appends to `X-Forwarded-For`  | `TRUSTED_CLIENT_IP_HEADER=x-forwarded-for`  |
 
 - When it is set, only that header is read. If a request arrives
   without it, every such request shares one `unknown` bucket rather
