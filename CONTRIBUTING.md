@@ -114,7 +114,7 @@ in your fork:
 | `bun run build` | Production build with Bun. Next also runs its own typecheck here. |
 | `bun run start` | Production server (`next start`) on Bun runtime. |
 | `bun run typecheck` | Native typecheck via `bun check`. |
-| `bun run lint` | ESLint. |
+| `bun run lint` | Native linter (`bun lint --no-script`) with Next.js Core Web Vitals rules. |
 | `bun run db:migrate` | Apply SQL migrations in `db/migrations/` via `Bun.SQL`. |
 | `bun run db:import-supabase` | Import users, data, and media from an existing Supabase instance. |
 | `bun run test` | Vitest suite on Bun runtime. |

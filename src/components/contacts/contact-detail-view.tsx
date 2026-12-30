@@ -187,13 +187,14 @@ export function ContactDetailView({
   }, [contactId, supabase]);
 
   useEffect(() => {
-    if (open && contactId) {
-      fetchContact();
-      fetchTags();
-      fetchNotes();
-      fetchCustomFields();
-      fetchDeals();
-    }
+    if (!open || !contactId) return;
+    void Promise.resolve().then(() => {
+      void fetchContact();
+      void fetchTags();
+      void fetchNotes();
+      void fetchCustomFields();
+      void fetchDeals();
+    });
   }, [open, contactId, fetchContact, fetchTags, fetchNotes, fetchCustomFields, fetchDeals]);
 
   async function copyPhone() {

@@ -60,10 +60,10 @@ export function TagManager() {
   useEffect(() => {
     if (authLoading) return;
     if (!user || !accountId) {
-      setLoading(false);
+      void Promise.resolve().then(() => setLoading(false));
       return;
     }
-    fetchTags(accountId);
+    void Promise.resolve().then(() => fetchTags(accountId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user?.id, accountId]);
 

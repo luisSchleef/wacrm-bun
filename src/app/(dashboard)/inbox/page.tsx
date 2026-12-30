@@ -1,6 +1,13 @@
 "use client";
 
-import { Suspense, useState, useCallback, useEffect, useRef } from "react";
+import {
+  Suspense,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/db/client";
@@ -28,6 +35,48 @@ import {
 // Remembers the agent's show/hide choice for the desktop contact panel
 // across reloads and sessions (device-scoped, like the theme prefs).
 const CONTACT_PANEL_STORAGE_KEY = "wacrm:inbox:contact-panel-open";
+
+const contactPanelListeners = new Set<() => void>();
+let contactPanelOverride: boolean | null = null;
+
+function subscribeContactPanel(listener: () => void) {
+  contactPanelListeners.add(listener);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === CONTACT_PANEL_STORAGE_KEY) {
+      contactPanelOverride = null;
+      listener();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    contactPanelListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getContactPanelSnapshot(): boolean {
+  if (contactPanelOverride !== null) return contactPanelOverride;
+  try {
+    const stored = localStorage.getItem(CONTACT_PANEL_STORAGE_KEY);
+    return stored === null ? true : stored === "true";
+  } catch {
+    return true;
+  }
+}
+
+function getContactPanelServerSnapshot(): boolean {
+  return true;
+}
+
+function writeContactPanelOpen(next: boolean) {
+  contactPanelOverride = next;
+  try {
+    localStorage.setItem(CONTACT_PANEL_STORAGE_KEY, String(next));
+  } catch {
+    // Persistence is best-effort; ignore storage failures.
+  }
+  contactPanelListeners.forEach((l) => l());
+}
 
 // The width at which the contact panel fits beside the thread, matching the
 // `lg:` prefix on its wrapper below (Tailwind's `lg` is 64rem). Kept next to
@@ -75,21 +124,14 @@ function InboxPageInner() {
 
   /**
    * Whether the desktop contact sidebar (tags / deals / notes) is shown.
-   * Defaults to `true` (the historical behaviour) and is restored from
-   * localStorage after mount. We deliberately do NOT read localStorage in
-   * the initializer: the server renders with `true`, so reading a stored
-   * `false` synchronously would produce a hydration mismatch. The effect
-   * below reconciles to the stored value right after mount instead.
+   * Defaults to `true` on the server and reconciles to localStorage on the
+   * client via useSyncExternalStore without hydration mismatch or an effect.
    */
-  const [contactPanelOpen, setContactPanelOpen] = useState(true);
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(CONTACT_PANEL_STORAGE_KEY);
-      if (stored !== null) setContactPanelOpen(stored === "true");
-    } catch {
-      // localStorage can throw in private-browsing / sandboxed contexts.
-    }
-  }, []);
+  const contactPanelOpen = useSyncExternalStore(
+    subscribeContactPanel,
+    getContactPanelSnapshot,
+    getContactPanelServerSnapshot,
+  );
 
   /**
    * Whether the viewport is wide enough to show the panel at all. The
@@ -109,15 +151,7 @@ function InboxPageInner() {
   }, []);
 
   const handleToggleContactPanel = useCallback(() => {
-    setContactPanelOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(CONTACT_PANEL_STORAGE_KEY, String(next));
-      } catch {
-        // Persistence is best-effort; ignore storage failures.
-      }
-      return next;
-    });
+    writeContactPanelOpen(!getContactPanelSnapshot());
   }, []);
 
   // Fire the deep-link auto-select exactly once per URL — subsequent

@@ -52,7 +52,14 @@ export function AiThreadBanner({
   // instantly on click; re-seeds whenever the thread (or its server
   // state via realtime) changes.
   const [paused, setPaused] = useState(disabled);
-  useEffect(() => setPaused(disabled), [conversationId, disabled]);
+  const [prevSeed, setPrevSeed] = useState({ conversationId, disabled });
+  if (
+    prevSeed.conversationId !== conversationId ||
+    prevSeed.disabled !== disabled
+  ) {
+    setPrevSeed({ conversationId, disabled });
+    setPaused(disabled);
+  }
 
   useEffect(() => {
     if (!accountId) return;

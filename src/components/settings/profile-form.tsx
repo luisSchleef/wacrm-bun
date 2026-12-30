@@ -39,8 +39,9 @@ export function ProfileForm() {
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState(profile?.full_name ?? '');
+  const [email, setEmail] = useState(profile?.email ?? '');
+  const [prevProfile, setPrevProfile] = useState(profile);
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -48,11 +49,11 @@ export function ProfileForm() {
   const [emailChangePending, setEmailChangePending] = useState(false);
 
   // Seed form state once the profile loads.
-  useEffect(() => {
-    if (!profile) return;
+  if (profile && profile !== prevProfile) {
+    setPrevProfile(profile);
     setFullName(profile.full_name ?? '');
     setEmail(profile.email ?? '');
-  }, [profile]);
+  }
 
   // Cleanup object URLs to avoid leaks.
   useEffect(() => {

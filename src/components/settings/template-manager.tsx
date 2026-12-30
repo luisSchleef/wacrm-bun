@@ -181,23 +181,24 @@ export function TemplateManager() {
   );
 
   // Resize body_samples so it always has exactly bodyVarCount entries.
-  // (We mutate via setForm in an effect so React owns the state.)
-  useEffect(() => {
+  const [prevBodyVarCount, setPrevBodyVarCount] = useState(bodyVarCount);
+  if (prevBodyVarCount !== bodyVarCount) {
+    setPrevBodyVarCount(bodyVarCount);
     setForm((prev) => {
       if (prev.body_samples.length === bodyVarCount) return prev;
       const next = prev.body_samples.slice(0, bodyVarCount);
       while (next.length < bodyVarCount) next.push('');
       return { ...prev, body_samples: next };
     });
-  }, [bodyVarCount]);
+  }
 
   useEffect(() => {
     if (authLoading) return;
     if (!user || !accountId) {
-      setLoading(false);
+      void Promise.resolve().then(() => setLoading(false));
       return;
     }
-    fetchTemplates(accountId);
+    void Promise.resolve().then(() => fetchTemplates(accountId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user?.id, accountId]);
 

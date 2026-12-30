@@ -71,7 +71,13 @@ export function ContactForm({
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [loadingTags, setLoadingTags] = useState(false);
 
-  useEffect(() => {
+  const [prevSync, setPrevSync] = useState<{
+    open: boolean;
+    contact: Contact | null | undefined;
+  }>({ open: false, contact: undefined });
+
+  if (prevSync.open !== open || prevSync.contact !== contact) {
+    setPrevSync({ open, contact });
     if (open) {
       setName(contact?.name ?? '');
       setPhone(contact?.phone ?? '');
@@ -79,9 +85,28 @@ export function ContactForm({
       setCompany(contact?.company ?? '');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
       setDupMatch(null);
-      fetchTags();
     }
-  }, [open, contact]);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void Promise.resolve().then(async () => {
+      if (cancelled) return;
+      setLoadingTags(true);
+      const { data } = await supabase
+        .from('tags')
+        .select('*')
+        .order('name');
+      if (!cancelled) {
+        if (data) setTags(data);
+        setLoadingTags(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, contact, supabase]);
 
   // Look up an existing contact with this number (new contacts only).
   // Runs on blur so we don't query on every keystroke.
@@ -103,16 +128,6 @@ export function ContactForm({
     } finally {
       setCheckingDup(false);
     }
-  }
-
-  async function fetchTags() {
-    setLoadingTags(true);
-    const { data } = await supabase
-      .from('tags')
-      .select('*')
-      .order('name');
-    if (data) setTags(data);
-    setLoadingTags(false);
   }
 
   function toggleTag(tagId: string) {

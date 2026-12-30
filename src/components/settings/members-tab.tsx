@@ -178,7 +178,7 @@ export function MembersTab() {
   }, [canManageMembers, t]);
 
   useEffect(() => {
-    void loadEverything();
+    void Promise.resolve().then(() => loadEverything());
   }, [loadEverything]);
 
   async function handleRoleChange(member: Member, nextRole: AccountRole) {

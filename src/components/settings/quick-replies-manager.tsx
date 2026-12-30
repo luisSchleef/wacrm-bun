@@ -62,7 +62,7 @@ export function QuickRepliesManager() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(() => load());
   }, [load]);
 
   const openCreate = () => setDraft(emptyDraft());

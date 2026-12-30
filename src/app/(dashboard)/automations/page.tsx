@@ -83,7 +83,7 @@ export default function AutomationsPage() {
   }
 
   useEffect(() => {
-    load()
+    void Promise.resolve().then(() => load())
   }, [])
 
   async function toggleActive(a: Automation, next: boolean) {

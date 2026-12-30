@@ -88,7 +88,7 @@ export default function BroadcastsPage() {
   }
 
   useEffect(() => {
-    fetchBroadcasts();
+    void Promise.resolve().then(() => fetchBroadcasts());
   }, []);
 
   const anySending = useMemo(
