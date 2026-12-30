@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 import { BATCH_SEND_ATTEMPTS, batchRetryDelayMs } from "./broadcast-retry";
 

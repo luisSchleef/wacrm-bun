@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import enMessages from "../../messages/en.json";
 import { resolveVariables } from "@/hooks/use-broadcast-sending";
 import type { Contact } from "@/types";

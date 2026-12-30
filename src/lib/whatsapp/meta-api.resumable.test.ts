@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { uploadResumableMedia } from './meta-api';
 
 // Capture the two requests the resumable upload makes.

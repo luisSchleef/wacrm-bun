@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { notificationsAccountFilter, unreadCountChange } from "./unread-count";
 
 const ACCOUNT = "acc-current";

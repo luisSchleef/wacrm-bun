@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "bun:test";
 
 // ============================================================
 // Fakes for the interpolation tests at the bottom of this file

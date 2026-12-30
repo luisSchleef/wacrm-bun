@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { SupabaseClient } from '@/lib/db/types';
 import { PAGE_SIZE } from '@/lib/db/paged-query';
 import { fetchAccountTags, fetchAccountTemplates } from './account-catalog';

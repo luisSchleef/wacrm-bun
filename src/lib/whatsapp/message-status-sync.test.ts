@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { SupabaseClient } from '@/lib/db/types'
 import {
   applyMessageStatus,
@@ -88,7 +88,7 @@ describe('applyMessageStatus', () => {
   it('advances the row and reports it', async () => {
     const tables = { messages: [message()] }
     const advanced = await applyMessageStatus(fakeDb(tables), 'acc-1', status())
-    expect(advanced).toEqual([{ id: 'm1', conversation_id: 'c1', account_id: 'acc-1', message_id: 'wamid.1', status: 'delivered' }])
+    expect(advanced as unknown).toEqual([{ id: 'm1', conversation_id: 'c1', account_id: 'acc-1', message_id: 'wamid.1', status: 'delivered' }])
     expect(tables.messages[0].status).toBe('delivered')
   })
 

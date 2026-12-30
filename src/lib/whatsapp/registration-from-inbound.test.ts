@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi } from 'bun:test'
 import type { SupabaseClient } from '@/lib/db/types'
 import { markRegisteredFromInbound } from './registration-from-inbound'
 

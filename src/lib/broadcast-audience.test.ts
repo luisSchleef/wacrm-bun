@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import type { SupabaseClient } from '@/lib/db/types';
 
 import {
@@ -174,7 +174,7 @@ describe('country audience filter', () => {
     const audience: AudienceConfig = { type: 'all', countryCode: '44' };
     const resolved = await resolveAudienceContacts(db, audience, noCsv);
     expect(new Set(resolved.map((c) => c.id))).toEqual(
-      new Set(inUk.map((c) => c.id)),
+      new Set(inUk.map((c) => c.id as string)),
     );
     expect(await countAudience(db, audience)).toBe(700);
   });
@@ -271,7 +271,7 @@ describe('resolveAudienceContacts', () => {
 
     expect(result).toHaveLength(2812);
     expect(new Set(result.map((c) => c.id))).toEqual(
-      new Set(tagged.map((c) => c.id)),
+      new Set(tagged.map((c) => c.id as string)),
     );
     for (const r of requests) expect(r.inValues).toBeLessThanOrEqual(100);
   });
@@ -392,7 +392,7 @@ describe('resolveAudienceContacts', () => {
       async () => all as unknown as Contact[],
     );
 
-    expect(result.map((c) => c.id)).toEqual([all[1].id, all[2].id]);
+    expect(result.map((c) => c.id)).toEqual([all[1].id as string, all[2].id as string]);
   });
 
   it('returns nothing for an empty tag selection', async () => {

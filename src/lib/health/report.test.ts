@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'bun:test'
 import type { SupabaseClient } from '@/lib/db/types'
 
 import { buildHealthReport, cacheProbe, probeDatabase } from './report'

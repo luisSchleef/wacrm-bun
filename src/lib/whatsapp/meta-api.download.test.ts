@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'bun:test'
 
 import { downloadMedia, getMediaUrl, MediaTooLargeError, openMediaStream } from './meta-api'
 
@@ -201,7 +201,7 @@ describe('openMediaStream', () => {
     const first = await reader.read()
     expect(new TextDecoder().decode(first.value)).toBe('0123')
     await expect(reader.read()).rejects.toBeInstanceOf(MediaTooLargeError)
-    expect(cancelled).toBe(true)
+    await vi.waitFor(() => expect(cancelled).toBe(true))
   })
 
   it('passes a body exactly at the cap', async () => {

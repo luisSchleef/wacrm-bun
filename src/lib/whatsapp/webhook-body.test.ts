@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { MAX_WEBHOOK_BODY_BYTES, readCappedBody } from './webhook-body'
 
 function post(body: BodyInit | null, headers: Record<string, string> = {}) {

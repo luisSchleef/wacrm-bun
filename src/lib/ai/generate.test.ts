@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'bun:test'
 
 vi.mock('@/lib/webhooks/pinned-fetch', () => ({
   pinnedFetch: (url: string, init: RequestInit) => globalThis.fetch(url, init),

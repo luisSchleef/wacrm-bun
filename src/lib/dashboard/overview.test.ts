@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'bun:test'
 import {
   bucketDate,
   busiestBucket,
@@ -150,7 +150,7 @@ describe('loadOverview', () => {
     const rpc = vi.fn().mockResolvedValue({ data: { days: 30 }, error: null })
     const result = await loadOverview({ rpc } as never, 30, 'Europe/Vilnius')
     expect(rpc).toHaveBeenCalledWith('dashboard_overview', { p_days: 30, p_tz: 'Europe/Vilnius' })
-    expect(result).toEqual({ days: 30 })
+    expect(result as unknown).toEqual({ days: 30 })
   })
 
   it('throws the RPC error', async () => {

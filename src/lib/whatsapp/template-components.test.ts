@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { buildMetaTemplatePayload } from './template-components';
 import type { TemplatePayload } from './template-validators';
 

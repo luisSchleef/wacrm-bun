@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'bun:test'
 import type { SupabaseClient } from '@/lib/db/types'
 import {
   captureReferralSource,
@@ -33,7 +33,7 @@ describe('parseReferral', () => {
     })
   })
 
-  it.each([null, undefined, 'ad', 42, [], ['ad']])(
+  it.each([[null], [undefined], ['ad'], [42], [[]], [['ad']]])(
     'returns null for a non-object referral (%j)',
     (raw) => {
       expect(parseReferral(raw)).toBeNull()

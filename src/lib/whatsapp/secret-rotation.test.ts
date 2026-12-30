@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@/lib/db/types'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   DEFAULT_BATCH_SIZE,
   ENCRYPTED_COLUMNS,

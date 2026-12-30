@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'bun:test'
 
 let storedConfig: Record<string, unknown> | null = null
 const getPhoneNumberHealth = vi.fn()

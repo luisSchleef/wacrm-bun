@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 
 // getCurrentAccount resolves the caller's account context. The
 // regression this file guards (issue #294): account loading must NOT

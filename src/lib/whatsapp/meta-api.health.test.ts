@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'bun:test'
 import { getPhoneNumberHealth } from './meta-api'
 
 const json = (body: unknown, status = 200) =>

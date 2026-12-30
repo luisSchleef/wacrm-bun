@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import type { MessageTemplate } from "@/types";
 
 const ACCOUNT = "11111111-2222-3333-4444-555555555555";

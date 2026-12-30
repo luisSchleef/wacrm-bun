@@ -15,7 +15,7 @@
  * broadcast with a constraint error.
  *
  * Pure and unit-tested: the wizard is a client component and
- * `vitest.config.ts` runs `environment: "node"` with no jsdom, so the
+ * `bun test` runs in the default node environment with no jsdom, so the
  * logic has to live outside the component to be testable.
  */
 

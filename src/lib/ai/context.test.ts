@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'bun:test'
 import type { SupabaseClient } from '@/lib/db/types'
 import { buildConversationContext } from './context'
 

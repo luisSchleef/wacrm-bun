@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 
 // The server client wraps `next/headers`, which has no request scope
 // under vitest — stub the whole module and script the two exchange

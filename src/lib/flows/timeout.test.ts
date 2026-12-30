@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { checkRunTimeout } from "./timeout";
 import { MAX_FLOW_TIMEOUT_HOURS } from "./types";
 

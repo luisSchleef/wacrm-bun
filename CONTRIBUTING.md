@@ -117,7 +117,8 @@ in your fork:
 | `bun run lint` | Native linter (`bun lint --no-script`) with Next.js Core Web Vitals rules. |
 | `bun run db:migrate` | Apply SQL migrations in `db/migrations/` via `Bun.SQL`. |
 | `bun run db:import-supabase` | Import users, data, and media from an existing Supabase instance. |
-| `bun run test` | Vitest suite on Bun runtime. |
+| `bun run test` | Native test suite via `bun test` (isolated, parallel, no `.env.local`). |
+| `bun run test:watch` | Native test suite in watch mode via `bun --watch test`. |
 | `bun run format` | Format files natively with `bun fmt`. |
 | `bun run format:check` | Check formatting natively with `bun fmt --check`. Useful in CI. |
 

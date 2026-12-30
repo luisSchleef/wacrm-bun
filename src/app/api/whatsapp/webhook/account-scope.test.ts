@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test'
 
 type Row = Record<string, unknown>
 type Filter = (row: Row) => boolean

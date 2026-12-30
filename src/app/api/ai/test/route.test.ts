@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'bun:test'
 
 const h = vi.hoisted(() => ({
   stored: null as { api_key: string; provider: string; base_url: string | null } | null,

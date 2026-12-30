@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'bun:test'
 
 const h = vi.hoisted(() => ({
   user: { id: 'user-1' } as { id: string } | null,

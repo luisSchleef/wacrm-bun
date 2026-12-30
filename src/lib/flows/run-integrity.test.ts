@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import type { FakeTables } from "./fake-db.test-helper";
 
 const h = vi.hoisted(() => ({

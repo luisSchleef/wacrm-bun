@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'bun:test'
 import type { SupabaseClient } from '@/lib/db/types'
 
 const h = vi.hoisted(() => ({ embedTexts: vi.fn() }))

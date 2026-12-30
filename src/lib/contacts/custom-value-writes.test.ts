@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { planCustomValueWrites } from './custom-value-writes';
 
 describe('planCustomValueWrites', () => {

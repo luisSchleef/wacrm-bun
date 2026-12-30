@@ -4,8 +4,8 @@
 // reset, invite, magic link).
 //
 // Pure functions, kept out of the route file so they can be unit
-// tested without Next request plumbing (vitest runs `environment:
-// "node"` with no jsdom — see vitest.config.ts).
+// tested without Next request plumbing (`bun test` runs in the
+// default node environment with no jsdom — see `bunfig.toml`).
 // ============================================================
 
 import type { EmailOtpType } from '@/lib/db/types';

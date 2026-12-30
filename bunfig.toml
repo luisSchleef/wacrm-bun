@@ -25,3 +25,8 @@ ignorePatterns = [
   ".atl",
 ]
 
+[test]
+root = "./src"
+preload = ["./src/test/setup.ts"]
+
+

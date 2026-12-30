@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'bun:test'
 import type { AiConfig } from './types'
 
 // Shared, hoisted mock state so the module mocks can close over it.

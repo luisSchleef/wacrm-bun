@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { sendMediaMessage } from "./meta-api";
 
 // Capture the JSON body each helper POSTs to Meta so we can assert the

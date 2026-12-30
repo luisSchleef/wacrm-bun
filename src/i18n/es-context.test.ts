@@ -1,6 +1,6 @@
 import { createTranslator } from 'next-intl';
 import { format, formatDistance } from 'date-fns';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import messages from '../../messages/es.json';
 import { getDateLocale } from './date-locale';
 import type { Translate } from '@/lib/i18n/translate';

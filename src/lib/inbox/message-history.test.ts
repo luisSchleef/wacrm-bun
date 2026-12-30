@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@/lib/db/types';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { fetchOlderMessagePage } from './message-history';
 
 describe('fetchOlderMessagePage', () => {

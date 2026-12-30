@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'bun:test'
 import type { FakeTables } from '@/lib/flows/fake-db.test-helper'
 
 const HOUR = 60 * 60 * 1000

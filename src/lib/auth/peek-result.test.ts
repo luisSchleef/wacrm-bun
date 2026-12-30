@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { RETRYABLE_PEEK_FAIL_REASONS, toPeekResult } from './peek-result';
 
 describe('toPeekResult', () => {
@@ -14,7 +14,7 @@ describe('toPeekResult', () => {
       account_name: 'Acme',
       role: 'agent',
       expires_at: '2026-10-20T00:00:00Z',
-    };
+    } as const;
     expect(toPeekResult(200, body)).toEqual(body);
   });
 

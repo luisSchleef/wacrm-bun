@@ -36,8 +36,8 @@
     "typecheck": "bun check",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "test": "bun --bun vitest run",
-    "test:watch": "bun --bun vitest",
+    "test": "bun --no-env-file --conditions=development test --parallel",
+    "test:watch": "bun --no-env-file --conditions=development --watch test",
     "db:migrate": "bun scripts/require-bun.mjs && bun scripts/db-migrate.mts",
     "db:import-supabase": "bun scripts/require-bun.mjs && bun scripts/migrate-from-supabase.mts",
     "secrets:reencrypt": "bun scripts/require-bun.mjs && bun scripts/reencrypt-secrets.mts"
@@ -67,6 +67,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -74,8 +75,7 @@
     "eslint-config-next": "16.3.8",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4",
-    "typescript": "^6",
-    "vitest": "^5.1.2"
+    "typescript": "^6"
   },
   "overrides": {
     "postcss": "^8.5.10",

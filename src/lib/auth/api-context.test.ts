@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 
 import { generateApiKey } from "@/lib/api-keys/keys";
 import type { ApiKeyRow } from "@/lib/api-keys/store";
@@ -53,7 +53,7 @@ afterEach(() => {
   __resetRateLimitForTests();
 });
 
-async function expectApiError(p: Promise<unknown>, code: string, status: number) {
+async function expectApiError(p: Promise<unknown>, code: ApiError["code"], status: number) {
   await expect(p).rejects.toBeInstanceOf(ApiError);
   await p.catch((e: unknown) => {
     const err = e as ApiError;

@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { format, formatDistance } from 'date-fns';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import messages from '../../messages/pt.json';
 import { getDateLocale } from './date-locale';
 import type { Translate } from '@/lib/i18n/translate';
