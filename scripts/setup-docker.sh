@@ -87,9 +87,19 @@ get_env_val() {
   ' "$file" | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
 }
 
-is_placeholder() {
+is_exact_placeholder() {
   local val="$1"
-  [[ -z "$val" || "$val" == your-* || "$val" == *change_me* || "$val" == *example* ]]
+  shift
+  if [[ -z "$val" ]]; then
+    return 0
+  fi
+  local p
+  for p in "$@"; do
+    if [[ "$val" == "$p" ]]; then
+      return 0
+    fi
+  done
+  return 1
 }
 
 upsert_env() {
@@ -144,34 +154,34 @@ if [[ -z "$PG_DB" ]]; then
 fi
 
 PG_PASS="$(get_env_val POSTGRES_PASSWORD "$ENV_FILE")"
-if is_placeholder "$PG_PASS"; then
+if is_exact_placeholder "$PG_PASS" "wacrm_change_me"; then
   PG_PASS="$(gen_hex 24)"
   upsert_env POSTGRES_PASSWORD "$PG_PASS" "$ENV_FILE"
   echo "[setup] Generated POSTGRES_PASSWORD."
 fi
 
 DB_URL="$(get_env_val DATABASE_URL "$ENV_FILE")"
-if is_placeholder "$DB_URL" || [[ "$DB_URL" == *wacrm_change_me* ]]; then
+if is_exact_placeholder "$DB_URL" "postgres://postgres:wacrm_change_me@127.0.0.1:5432/wacrm"; then
   DB_URL="postgres://${PG_USER}:${PG_PASS}@127.0.0.1:5432/${PG_DB}"
   upsert_env DATABASE_URL "$DB_URL" "$ENV_FILE"
 fi
 
 AUTH_SECRET="$(get_env_val AUTH_SECRET "$ENV_FILE")"
-if is_placeholder "$AUTH_SECRET"; then
+if is_exact_placeholder "$AUTH_SECRET" "your-64-char-hex-auth-secret-here"; then
   AUTH_SECRET="$(gen_hex 32)"
   upsert_env AUTH_SECRET "$AUTH_SECRET" "$ENV_FILE"
   echo "[setup] Generated AUTH_SECRET (64 hex chars)."
 fi
 
 ENC_KEY="$(get_env_val ENCRYPTION_KEY "$ENV_FILE")"
-if is_placeholder "$ENC_KEY"; then
+if is_exact_placeholder "$ENC_KEY" "your-64-char-hex-key-here"; then
   ENC_KEY="$(gen_hex 32)"
   upsert_env ENCRYPTION_KEY "$ENC_KEY" "$ENV_FILE"
   echo "[setup] Generated ENCRYPTION_KEY (64 hex chars, AES-256-GCM)."
 fi
 
 CRON_SECRET="$(get_env_val AUTOMATION_CRON_SECRET "$ENV_FILE")"
-if is_placeholder "$CRON_SECRET"; then
+if is_exact_placeholder "$CRON_SECRET" "your-cron-secret-here"; then
   CRON_SECRET="$(gen_hex 32)"
   upsert_env AUTOMATION_CRON_SECRET "$CRON_SECRET" "$ENV_FILE"
   echo "[setup] Generated AUTOMATION_CRON_SECRET."

@@ -46,15 +46,13 @@ function genHex(bytes: number): string {
   return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function isPlaceholder(val: string | undefined): boolean {
+function isExactPlaceholder(
+  val: string | undefined,
+  placeholders: string[]
+): boolean {
   if (!val) return true;
   const trimmed = val.trim();
-  return (
-    trimmed.length === 0 ||
-    trimmed.startsWith('your-') ||
-    trimmed.includes('change_me') ||
-    trimmed.includes('example')
-  );
+  return trimmed.length === 0 || placeholders.includes(trimmed);
 }
 
 function parseEnv(content: string): Map<string, string> {
@@ -110,34 +108,38 @@ if (!env.get('POSTGRES_DB')) {
 }
 
 let pgPass = env.get('POSTGRES_PASSWORD') ?? '';
-if (isPlaceholder(pgPass)) {
+if (isExactPlaceholder(pgPass, ['wacrm_change_me'])) {
   pgPass = genHex(24);
   content = upsertEnvLine(content, 'POSTGRES_PASSWORD', pgPass);
   console.log('[setup] Generated POSTGRES_PASSWORD.');
 }
 
 let dbUrl = env.get('DATABASE_URL') ?? '';
-if (isPlaceholder(dbUrl) || dbUrl.includes('wacrm_change_me')) {
+if (
+  isExactPlaceholder(dbUrl, [
+    'postgres://postgres:wacrm_change_me@127.0.0.1:5432/wacrm',
+  ])
+) {
   dbUrl = `postgres://${pgUser}:${pgPass}@127.0.0.1:5432/${pgDb}`;
   content = upsertEnvLine(content, 'DATABASE_URL', dbUrl);
 }
 
 let authSecret = env.get('AUTH_SECRET') ?? '';
-if (isPlaceholder(authSecret)) {
+if (isExactPlaceholder(authSecret, ['your-64-char-hex-auth-secret-here'])) {
   authSecret = genHex(32);
   content = upsertEnvLine(content, 'AUTH_SECRET', authSecret);
   console.log('[setup] Generated AUTH_SECRET (64 hex chars).');
 }
 
 let encKey = env.get('ENCRYPTION_KEY') ?? '';
-if (isPlaceholder(encKey)) {
+if (isExactPlaceholder(encKey, ['your-64-char-hex-key-here'])) {
   encKey = genHex(32);
   content = upsertEnvLine(content, 'ENCRYPTION_KEY', encKey);
   console.log('[setup] Generated ENCRYPTION_KEY (64 hex chars, AES-256-GCM).');
 }
 
 let cronSecret = env.get('AUTOMATION_CRON_SECRET') ?? '';
-if (isPlaceholder(cronSecret)) {
+if (isExactPlaceholder(cronSecret, ['your-cron-secret-here'])) {
   cronSecret = genHex(32);
   content = upsertEnvLine(content, 'AUTOMATION_CRON_SECRET', cronSecret);
   console.log('[setup] Generated AUTOMATION_CRON_SECRET.');
