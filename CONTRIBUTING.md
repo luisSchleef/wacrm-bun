@@ -1,129 +1,56 @@
-# Using this template
+# Contributing to WACRM Bun
 
-This is a **template repository**, not a collaborative product. The
-expected flow is:
+WACRM Bun is a self-hosted, MIT-licensed Bun 1.5 + PostgreSQL 17 edition of
+[ArnasDon/wacrm](https://github.com/ArnasDon/wacrm). Bug reports, security
+disclosures, documentation fixes, and focused pull requests are welcome.
 
-1. **Fork** it to your own GitHub account or organisation.
-2. **Deploy** the fork — see [`docs/`](./docs/README.md).
-3. **Customise** your fork. Rebrand, add the features you need, remove
-   the ones you don't, swap hosting, change the schema.
+## Quick Local Setup
 
-You **don't** need to send changes back upstream. The fact that your
-fork diverges is the whole point — the upstream is deliberately
-opinionated about stack, UX, and scope, and your fork is where those
-opinions become yours.
-
-## Fork and run
+### Option 1: Docker-only (no Bun required)
 
 ```bash
-# 1. Fork on GitHub: https://github.com/ArnasDon/wacrm → Fork
-# 2. Clone your fork
-git clone https://github.com/<your-username>/wacrm.git
-cd wacrm
+./scripts/setup-docker.sh
+```
 
-cp .env.example .env.local   # fill in Supabase + Meta creds
-bun install
+### Option 2: Bun development environment
+
+Requires **Bun 1.5+** and **PostgreSQL 17 with `pgvector`**.
+
+```bash
+bun install --frozen-lockfile
+bun run setup
 bun run dev
 ```
 
-Full setup (Supabase migrations, WhatsApp Business API, deploy) lives in
-[`docs/`](./docs/README.md).
+## Development Commands
 
-## Keeping your fork up to date
+| Command                                   | Purpose                                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `bun run setup`                           | Idempotent `.env.local` secret generation, validation, and migration                                           |
+| `bun run dev`                             | Next.js 16 dev server on Bun                                                                                   |
+| `bun run build`                           | Production build (`next build`)                                                                                |
+| `bun run format` / `bun run format:check` | Native `bun fmt`                                                                                               |
+| `bun run lint`                            | Native `bun lint` (zero warnings enforced)                                                                     |
+| `bun run typecheck`                       | Native `bun check`                                                                                             |
+| `bun run test`                            | Native `bun test` unit/integration suite                                                                       |
+| `bun run test:e2e`                        | Isolated Playwright Chromium E2E suite ([`docs/e2e-testing.md`](./docs/e2e-testing.md))                        |
+| `bun run db:migrate`                      | Apply `db/migrations/*.sql` idempotently                                                                       |
+| `bun run db:import-supabase`              | Import data and storage from Supabase ([`docs/migration-from-supabase.md`](./docs/migration-from-supabase.md)) |
 
-Pull in upstream bug fixes and security patches periodically:
+## Pull Request Guidelines
 
-```bash
-git remote add upstream https://github.com/ArnasDon/wacrm.git  # once
-git fetch upstream
-git checkout main
-git merge upstream/main     # or: git rebase upstream/main
-# Resolve any conflicts (likely in areas you've customised), then push
-git push origin main
-```
+1. Open an issue first for non-trivial changes to align on scope.
+2. Keep PRs focused and atomic; use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
+3. Ensure `bun run format:check`, `bun run lint`, `bun run typecheck`, `bun run test`, and `bun run build` all pass locally.
+4. Update documentation (`README.md`, `README.es.md`, `docs/*.md`) when user-facing behavior or env vars change.
+5. Never commit secrets, `.env.local`, or real customer data.
 
-If you've made heavy local customisations, rebasing can surface
-conflicts every time you pull. Pinning to a specific upstream tag and
-updating on your schedule is a valid alternative.
+## Security Issues
 
-## Reporting bugs in the upstream template
+**Do not open public issues for security vulnerabilities.** Follow the private
+disclosure instructions in [`.github/SECURITY.md`](./.github/SECURITY.md).
 
-If you find a bug in the upstream code — not one you introduced in your
-fork — please file it using the
-[bug report](https://github.com/ArnasDon/wacrm/issues/new?template=bug_report.yml)
-template. Including the commit SHA, the runtime (Hostinger / Vercel /
-local / other), and logs will get to a fix fastest.
+## Licensing & Attribution
 
-## Reporting security issues
-
-**Do not file security issues publicly.** Follow the private flow in
-[SECURITY.md](./.github/SECURITY.md).
-
-## Upstream pull requests
-
-Not the primary flow, but welcome in specific cases:
-
-- **Security fixes** — always welcome, please follow SECURITY.md first
-  for disclosure.
-- **Bug fixes** that match upstream intent (crash, correctness,
-  documentation errors, typos) — land quickly.
-- **Small improvements** (accessibility, obvious UX nits) — usually
-  welcome, open an issue first to check alignment.
-
-Less likely to land:
-
-- **New features.** The template's scope is intentionally narrow. A
-  "great idea for a CRM" is often a great idea for _your_ CRM — i.e.
-  your fork — but would dilute the template for the next forker.
-- **Stack changes** (different ORM, different UI kit, different auth
-  provider). These belong in a fork, not upstream.
-- **Opinionated refactors** without a concrete correctness or
-  performance motivation.
-
-If you do send a PR, the usual rules apply:
-
-- Branch off the latest `main` (don't push to a merged branch — commits
-  end up orphaned).
-- Run `bun run typecheck` and `bun run format` locally first.
-- Fill in the PR template, especially the **Test plan**.
-- One logical change per PR.
-- Commit-message first line is imperative + terse; the body explains
-  the _why_, the diff shows the _what_.
-
-Expect a review within a few days. PRs opened without an issue may be
-closed — open the issue first to align.
-
-## If you maintain a public fork
-
-- Rebrand. The "CRM Template for WhatsApp" name, favicon, and
-  `fabulacrm.tech` URL belong to the upstream project; please swap them
-  for your own before putting your deployment in front of users.
-- Keep the MIT [`LICENSE`](./LICENSE) file — that's how the template's
-  permissions travel with the code. Attribution in a `README` section
-  is appreciated but not required.
-- You are free to re-license additions to your fork however you like.
-
-## Dev-loop reference
-
-Even if you never send a PR upstream, these are the scripts you'll use
-in your fork:
-
-| Command                      | What it does                                                               |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `bun run dev`                | Turbopack dev server on port 3000 (Bun runtime).                           |
-| `bun run build`              | Production build with Bun. Next also runs its own typecheck here.          |
-| `bun run start`              | Production server (`next start`) on Bun runtime.                           |
-| `bun run typecheck`          | Native typecheck via `bun check`.                                          |
-| `bun run lint`               | Native linter (`bun lint --no-script`) with Next.js Core Web Vitals rules. |
-| `bun run db:migrate`         | Apply SQL migrations in `db/migrations/` via `Bun.SQL`.                    |
-| `bun run db:import-supabase` | Import users, data, and media from an existing Supabase instance.          |
-| `bun run test`               | Native test suite via `bun test` (isolated, parallel, no `.env.local`).    |
-| `bun run test:watch`         | Native test suite in watch mode via `bun --watch test`.                    |
-| `bun run format`             | Format files natively with `bun fmt`.                                      |
-| `bun run format:check`       | Check formatting natively with `bun fmt --check`. Useful in CI.            |
-
-## Licensing
-
-This template is MIT ([`LICENSE`](./LICENSE)). Anything you contribute
-upstream is assumed to be MIT too. Your fork's additions are yours to
-license however you like.
+WACRM Bun is distributed under the [MIT License](./LICENSE), preserving
+upstream copyright (`Arnas Donauskas`). Contributions are accepted under MIT.

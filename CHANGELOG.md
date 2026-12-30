@@ -1,13 +1,58 @@
 # Changelog
 
 User-visible changes in `wacrm`. Self-hosters: when pulling an update,
-check this file for any **migration required** notes and apply the
-matching SQL files from `supabase/migrations/` against your Supabase
-project before restarting the app.
+check this file for any **migration required** notes; `bun run db:migrate`
+(and the Docker entrypoint) applies SQL migrations in `db/migrations/`
+idempotently.
 
 Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
+
+## [0.9.0] — Unreleased
+
+First standalone **Bun 1.5 + PostgreSQL 17 (`pgvector`)** release — removes the
+Supabase platform dependency while preserving upstream WACRM features, security
+guarantees, and MIT licensing.
+
+### Added
+
+- **Standalone PostgreSQL 17 backend:** `000_postgres_bootstrap.sql`,
+  `075_bun_auth_and_realtime.sql`, `076_realtime_auth_revocation.sql`, and
+  idempotent SQL runner (`bun run db:migrate`) via native `Bun.SQL`.
+- **Native auth, sessions, realtime, and storage:** Argon2id password hashing,
+  HTTP-only signed session cookies, PostgreSQL `LISTEN/NOTIFY` SSE realtime
+  (`/api/realtime`) with live session revocation, and private disk storage with
+  HMAC-signed URLs.
+- **Supabase migration tool:** `bun run db:import-supabase` with parity checks
+  and rollback guide (`docs/migration-from-supabase.md`).
+- **Idempotent setup & hardened Docker Compose:** `./scripts/setup-docker.sh`
+  (Docker-only, zero Bun/Node required on host), `bun run setup`,
+  `docker-compose.yml` (no weak secret defaults, `no-new-privileges`, loopback
+  bind by default), and `docker-compose.ghcr.yml` for prebuilt multi-arch images.
+- **Native Bun tooling & E2E suite:** Migrated to `bun test`, `bun lint`,
+  `bun fmt`, `bun check`, `bun build` (MCP server), and added an isolated
+  Playwright Chromium E2E suite (`bun run test:e2e`).
+- **Reproducible benchmarks & bilingual docs:** Controlled benchmark runner
+  (`benchmarks/run-benchmarks.mts`), SVG charts (`docs/benchmarks/`),
+  `README.md` (English), `README.es.md` (Spanish), social banner, and sanitized
+  UI screenshots.
+- **CI & multi-arch GHCR release workflow:** GitHub Actions workflows for CI,
+  migrations, Playwright E2E, Docker build checks, and `linux/amd64` +
+  `linux/arm64` GHCR publishing with provenance attestation.
+
+### Changed
+
+- Migrated Next.js 16 middleware to `proxy.ts` and default icon runtime.
+- Resolved all 37 lint warnings without rule suppressions.
+- Updated `minimatch` override (`>=11.0.25`) to resolve GHSA-p9q2-3w37-w9wr
+  (`bun audit` reports 0 vulnerabilities).
+
+### Fixed
+
+- Excluded `scripts/e2e-run.mts` and `benchmarks/` from `.dockerignore` so
+  Docker production builds typecheck cleanly.
+- Kept runtime media storage paths out of Turbopack file tracing.
 
 ## [0.8.2] — 2026-12-28
 

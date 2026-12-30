@@ -1,7 +1,5 @@
 version: 2
 updates:
-  # Runtime + dev dependencies. Weekly on Mondays — keeps the noise
-  # predictable and aligns with a normal review cycle.
   - package-ecosystem: bun
     directory: '/'
     schedule:
@@ -9,7 +7,7 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     reviewers:
-      - ArnasDon
+      - luisSchleef
     labels:
       - dependencies
     groups:
@@ -25,16 +23,36 @@ updates:
           - minor
           - patch
     ignore:
-      # Next + React + Tailwind are pinned exactly on purpose. Let
-      # them flow through manual major bumps when we're ready.
       - dependency-name: next
       - dependency-name: react
       - dependency-name: react-dom
       - dependency-name: tailwindcss
       - dependency-name: eslint-config-next
 
-  # GitHub Actions in .github/workflows/. Catches setup-bun /
-  # checkout version bumps that keep the CI matrix healthy.
+  - package-ecosystem: bun
+    directory: '/mcp-server'
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    reviewers:
+      - luisSchleef
+    labels:
+      - dependencies
+      - mcp
+
+  - package-ecosystem: docker
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    reviewers:
+      - luisSchleef
+    labels:
+      - dependencies
+      - docker
+
   - package-ecosystem: github-actions
     directory: '/'
     schedule:
@@ -42,7 +60,7 @@ updates:
       day: monday
     open-pull-requests-limit: 3
     reviewers:
-      - ArnasDon
+      - luisSchleef
     labels:
       - dependencies
       - github-actions

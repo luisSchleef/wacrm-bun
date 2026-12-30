@@ -13,6 +13,9 @@ on:
       - 'scripts/db-migrate.mts'
       - '.github/workflows/migrations.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: migrations-${{ github.ref }}
   cancel-in-progress: true
@@ -39,7 +42,7 @@ jobs:
       DATABASE_URL: postgres://postgres:ci_password@127.0.0.1:5432/wacrm
       PGPASSWORD: ci_password
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
       - uses: oven-sh/setup-bun@v2
         with:

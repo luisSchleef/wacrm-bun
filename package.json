@@ -1,28 +1,30 @@
 {
   "name": "wacrm",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "private": true,
-  "description": "Self-hostable CRM template for WhatsApp built on Next.js and Supabase — shared inbox, contacts, sales pipelines, broadcasts, and no-code automations.",
+  "description": "Self-hosted WhatsApp Business CRM on Bun 1.5, Next.js 16, and standalone PostgreSQL 17 (pgvector) — shared inbox, contacts, pipelines, broadcasts, automations, AI replies, and MCP.",
   "license": "MIT",
   "author": "Arnas Donauskas",
-  "homepage": "https://github.com/ArnasDon/wacrm",
+  "homepage": "https://github.com/luisSchleef/wacrm-bun",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ArnasDon/wacrm.git"
+    "url": "git+https://github.com/luisSchleef/wacrm-bun.git"
   },
   "bugs": {
-    "url": "https://github.com/ArnasDon/wacrm/issues"
+    "url": "https://github.com/luisSchleef/wacrm-bun/issues"
   },
   "keywords": [
     "crm",
     "whatsapp",
     "whatsapp-business-api",
     "nextjs",
-    "supabase",
+    "bun",
+    "postgresql",
+    "pgvector",
+    "docker",
     "automation",
     "broadcast",
-    "self-hosted",
-    "template"
+    "self-hosted"
   ],
   "engines": {
     "bun": ">=1.5.0"
